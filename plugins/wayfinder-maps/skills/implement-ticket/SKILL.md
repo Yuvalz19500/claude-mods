@@ -1,6 +1,6 @@
 ---
 name: "implement-ticket"
-description: "Use in a wave's ticket thread: build one spec ticket test-first, test it in this thread's own container, publish its checklist, then after the user's OK run its pre-merge pass and merge it into the wave branch."
+description: "Use in a wave's ticket thread or ticket session: build one spec ticket test-first, test it in this thread's own container (or this session's worktree), publish its checklist, then after the user's OK run its pre-merge pass and merge it into the wave branch (or hand it to the parent session to merge)."
 ---
 
 # Implement one wave ticket
@@ -8,6 +8,8 @@ description: "Use in a wave's ticket thread: build one spec ticket test-first, t
 A wave gives every frontier ticket its own thread, with its own cloud container (see `wayfinder-wave-runner`). This skill is what one of those threads does, from the first commit to the merge. The thread owns exactly one ticket. It never works another ticket, and it never runs the wave's full suite: that runs once for the whole wave, after every ticket has merged.
 
 The brief that started the thread names the spec, the ticket, the wave number `N` and the wave branch `claude/wave-N`.
+
+**Regular-session mode.** When the brief says so, this is a nested session in its own worktree, started by a parent session outside a Claude project. Follow the steps below with the overrides under **In a ticket session** in `regular-sessions.md` beside the `wayfinder-wave-runner` skill (`find ~/.claude/plugins -path '*wayfinder-maps*/skills/wayfinder-wave-runner/regular-sessions.md'`). In short: step 1 cuts no branch and opens no PR; nothing is committed or pushed; tests run in this worktree; code review and the test audit run before the checklist; the report goes back to the parent, which verifies, commits and merges (steps 6 and 7 are the parent's).
 
 ## 1. Set up
 

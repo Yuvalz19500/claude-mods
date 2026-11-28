@@ -1,6 +1,6 @@
 ---
 name: "wayfinder-map-threads"
-description: "Use whenever the user runs wayfinder on an existing map in a Claude project: start one thread per unblocked map ticket instead of working a ticket in the current session."
+description: "Use whenever the user runs wayfinder on an existing map, in a Claude project or a regular Claude Code session: start one thread (or nested session) per unblocked map ticket instead of working a ticket in the current session."
 ---
 
 # Wayfinder map threads
@@ -8,6 +8,10 @@ description: "Use whenever the user runs wayfinder on an existing map in a Claud
 The rule: each time the user runs `/mattpocock-skills:wayfinder` on a map that already exists, every unblocked ticket starts in its own thread. The session that received the command doesn't work a ticket itself. It dispatches tickets and reports. Charting a new map is unchanged and stays in the current session.
 
 This covers map tickets (decisions, prototypes, research, design tasks). Implementation waves of a finished spec follow `wayfinder-wave-runner`: one thread per spec ticket too, each running the `implement-ticket` skill, all landing on one wave branch.
+
+## 0. Pick the path
+
+First check which tools this session has, as `regular-sessions.md` beside the `wayfinder-wave-runner` skill describes (**Which path**; `find ~/.claude/plugins -path '*wayfinder-maps*/skills/wayfinder-wave-runner/regular-sessions.md'`). In a Claude project, follow this skill as written. In a regular Claude Code session, steps 1, 2 and 5 stay; steps 3 and 4 become one local session per ticket, as that file's **Regular sessions** says, and this session commits and merges each ticket's answer after the user OKs it.
 
 ## 1. Find the frontier
 
@@ -28,7 +32,7 @@ Set `Status: claimed` on every wave ticket in one commit, `Claim map tickets NN,
 
 ## 4. Start the threads
 
-Only the project chat session can start threads.
+Only the project chat session can start threads. In a regular Claude Code session, start one `mcp__ccd_session__start_session` per ticket instead, every route included (a ticket that needs the user's machine is just another local session), with the brief below and the overrides in `regular-sessions.md`.
 
 - **In the project chat session:** post one short line naming the wave, then call `start_thread_session` once per ticket, on that post, using the brief below. Use `start_rc_session` for PC tickets.
 - **In a thread session:** send the coordinator one message (find it with `get_channel_session_id`) listing each ticket's number, title, route and the brief below, and ask it to start one thread per ticket. Then reply in the thread with the list.
@@ -39,4 +43,4 @@ The brief for each thread:
 
 ## 5. Report
 
-Reply with one line per ticket: its title, linked to its thread, and where it runs (cloud or their machine). After that, list what's still blocked and what it waits on.
+Reply with one line per ticket: its title, linked to its thread or session, and where it runs (cloud or their machine). After that, list what's still blocked and what it waits on.

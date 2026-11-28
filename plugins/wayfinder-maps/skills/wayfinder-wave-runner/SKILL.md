@@ -1,11 +1,13 @@
 ---
 name: "wayfinder-wave-runner"
-description: "Use when running a Wayfinder project wave by wave (implement-frontier) in a Claude project: one thread per ticket, where tests run, models, branches, checklists, the wave's one full run, merge and cleanup."
+description: "Use when running a Wayfinder project wave by wave (implement-frontier), in a Claude project or a regular Claude Code session: one thread (or nested session) per ticket, where tests run, models, branches, checklists, the wave's one full run, merge and cleanup."
 ---
 
 # Wayfinder wave runner
 
 Rules for building a Wayfinder spec wave by wave in a Claude project. They apply to every Wayfinder project. A wave started under an earlier version of this skill (one thread for the whole wave) finishes in the flow it started with.
+
+**Outside a Claude project.** In a regular Claude Code session (no `start_thread_session`, `start_rc_session` or `get_channel_session_id`, but `mcp__ccd_session__start_session`), the same wave runs with one local session per ticket, each in its own worktree, and this session as coordinator: it verifies each ticket, commits and merges it after the user's OK, and runs the full run and the wave merge itself. [regular-sessions.md](regular-sessions.md) holds how to tell the two apart and every rule below that reads differently there (where tests run, branch names, when code review runs, cleanup).
 
 ## The shape of a wave
 1. **Wave start** (the project's coordinator, running `/wayfinder-maps:implement-frontier`): fix the frontier, claim it, cut the wave branch and its draft PR, and start **one thread per ticket**.
@@ -13,7 +15,7 @@ Rules for building a Wayfinder spec wave by wave in a Claude project. They apply
 3. **Wave merge** (one thread the coordinator starts only once every ticket thread has merged and resolved, never after just one): the wave's one full-suite run, its fixes, the closing run, the merge to `main`, and the cleanup.
 
 ## Wave start
-- Only the project's coordinator can start threads. When `implement-frontier` runs in a thread instead, it sends the coordinator the ticket list and the brief below and asks it to start the threads.
+- Only the project's coordinator can start threads. When `implement-frontier` runs in a thread instead, it sends the coordinator the ticket list and the brief below and asks it to start the threads. In a regular session, the session that ran `implement-frontier` starts one local session per ticket itself, in a turn the user drove ([regular-sessions.md](regular-sessions.md)).
 - Ticket threads run in the cloud: each gets its own container, so tickets never share CPUs and each runs its own tests. A ticket that needs the user's own machine (a desktop app, an OS only that machine has, their sign-in) gets a Remote Control thread there instead; say which ones in the wave's start message.
 - The brief for each ticket thread: `Wave N, ticket NNN "<title>" of the spec at <spec path>. Wave branch claude/wave-N. Follow the wayfinder-maps implement-ticket skill (read its SKILL.md if the Skill tool refuses it) from step 1, for this ticket only. It is already claimed.` Point at the spec, ticket and research notes; don't restate them.
 - Before starting the threads, bring the repo's `CLAUDE.md` (or `AGENTS.md`) in line with this skill as the wave branch's first commit, if it still describes one thread per wave. Ticket threads then branch from a wave branch that already says how they work, and no two of them edit it.
