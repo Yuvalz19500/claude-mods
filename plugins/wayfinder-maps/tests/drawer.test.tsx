@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'claude-code/testing'
 
-import { FILES, dirs } from './fixtures'
+import { FILES, SPEC_FILES, dirs } from './fixtures'
 
 const PANE: any = { title: 'Wayfinder', isFocused: false, bodyColumns: 70, placement: 'dock' }
 const BAND: any = { hasSurvey: false, isWorking: false, maxRows: 3, bodyColumns: 100 }
@@ -119,6 +119,24 @@ for (const surface of ['desktop', 'terminal'] as const) {
       expect(k).toContain(SPEC)
       expect(await ui.find({ text: /Maps · 1/ })).toBeDefined()
       expect(await ui.find({ text: /Specs · 1/ })).toBeDefined()
+    })
+
+    test('lists a docs/specs spec beside its map, and works its implementation tickets', async ($, on) => {
+      const host = fakeHost(on, { files: SPEC_FILES })
+      const ui = await mountPane($, surface)
+      expect(await ui.find({ text: /Maps · 2/ })).toBeDefined()
+      expect(await ui.find({ text: /Specs · 2/ })).toBeDefined()
+      expect(await ui.find({ text: /graduated → spec/ })).toBeDefined()
+      // A spec with no implementation tickets yet opens with nothing to implement.
+      await ui.press({ key: 'open:md:.wayfinder/scaffold#spec' })
+      expect(await ui.find({ key: 'work-spec' })).toBeUndefined()
+      await ui.press({ key: 'back' })
+      await ui.press({ key: 'open:md:.wayfinder/sync#spec' })
+      expect(await cards(ui)).toHaveLength(4)
+      expect(((await ui.find({ key: 'work-frontier' })) as any).props.label).toBe('Implement frontier · 1 ↗')
+      await ui.press({ key: 'work-frontier' })
+      const prompt = surface === 'desktop' ? host.copies[0] : promptOf(host.chats()[0]!)
+      expect(prompt).toBe('/wayfinder-maps:implement-frontier docs/specs/sync.md')
     })
 
     test('a map shows its tickets as cards in steps, with no picture', async ($, on) => {

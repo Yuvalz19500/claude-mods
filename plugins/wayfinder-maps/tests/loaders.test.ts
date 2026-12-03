@@ -2,7 +2,7 @@ import { describe, expect, test } from 'claude-code/testing'
 
 import { githubIssueBody, githubRepo, loadGithubMaps } from '../hooks/github'
 import { loadMarkdownMaps } from '../hooks/markdown'
-import { fakeGh, fakeIo } from './fixtures'
+import { SPEC_FILES, fakeGh, fakeIo } from './fixtures'
 
 describe('loadMarkdownMaps', () => {
   test('finds the map and the spec, and skips node_modules and plain docs', async () => {
@@ -32,6 +32,38 @@ describe('loadMarkdownMaps', () => {
     expect(spec.tickets.map(t => [t.title, t.status, t.blockedBy])).toEqual([
       ['Scaffold', 'done', []],
       ['Store', 'open', [1]],
+    ])
+  })
+
+  test('finds a spec in docs/specs/<effort>.md with its implementation tickets, and graduates its map', async () => {
+    const maps = await loadMarkdownMaps(fakeIo(undefined, SPEC_FILES), 'R')
+    expect(maps.map(m => [m.id, m.kind, m.title, m.ref, m.status]).sort((a, b) => a[0]!.localeCompare(b[0]!))).toEqual([
+      ['md:.wayfinder/scaffold', 'map', 'SDLC scaffold', '.wayfinder/scaffold/map.md', 'graduated'],
+      ['md:.wayfinder/scaffold#spec', 'spec', 'SDLC scaffold', 'docs/specs/scaffold.md', 'open'],
+      ['md:.wayfinder/sync', 'map', 'Definitions and their sync', '.wayfinder/sync/map.md', 'graduated'],
+      ['md:.wayfinder/sync#spec', 'spec', 'Definitions and their sync', 'docs/specs/sync.md', 'active'],
+    ])
+    const spec = maps.find(m => m.id === 'md:.wayfinder/sync#spec')!
+    expect(spec.path).toBe('R/docs/specs/sync.md')
+    expect(spec.tickets.map(t => [t.ref, t.status, t.blockedBy])).toEqual([
+      ['01', 'done', []],
+      ['02', 'claimed', [1, 3]],
+      ['03', 'open', [1]],
+      ['04', 'dropped', []],
+    ])
+    expect(maps.find(m => m.id === 'md:.wayfinder/sync')!.tickets.map(t => t.ref)).toEqual(['01'])
+  })
+
+  test('a spec.md beside a map is the spec: the map graduates and the spec gets its own row', async () => {
+    const files = {
+      'R/.scratch/x/map.md': '# X',
+      'R/.scratch/x/spec.md': '# Spec: X',
+      'R/.scratch/x/issues/01-a.md': '# A\n\nStatus: resolved',
+    }
+    const maps = await loadMarkdownMaps(fakeIo(undefined, files), 'R')
+    expect(maps.map(m => [m.id, m.kind, m.ref, m.status, m.tickets.length])).toEqual([
+      ['md:.scratch/x', 'map', '.scratch/x/map.md', 'graduated', 1],
+      ['md:.scratch/x#spec', 'spec', '.scratch/x/spec.md', 'open', 0],
     ])
   })
 

@@ -67,6 +67,11 @@ describe('parseHeadDoc', () => {
     expect(parseHeadDoc('# Map · Pack Factory\n\nLabel: wayfinder:map')).toEqual({ title: 'Pack Factory', status: undefined })
     expect(parseHeadDoc('# Firstloom\n\nStatus: done').status).toBe('done')
   })
+
+  test('drops a `Spec:` prefix, but not a word that starts with spec', () => {
+    expect(parseHeadDoc('# Spec: the SDLC scaffold').title).toBe('SDLC scaffold')
+    expect(parseHeadDoc('# Spec-driven design').title).toBe('Spec-driven design')
+  })
 })
 
 describe('finishTickets', () => {

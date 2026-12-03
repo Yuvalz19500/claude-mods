@@ -29,13 +29,32 @@ export function dirs(files: Record<string, string> = FILES): Record<string, { na
   return Object.fromEntries(Object.entries(out).map(([d, m]) => [d, [...m].map(([name, kind]) => ({ name, kind }))]))
 }
 
-export function fakeIo(run: Io['run'] = async () => ({ exitCode: 1, stdout: '', stderr: 'gh: not a repo' })): Io {
-  const d = dirs()
+/**
+ * The Splitit layout: a map with decision tickets in `issues/`, its spec in `docs/specs/<effort>.md`
+ * and the spec's implementation tickets in `implementation/`; plus an effort with only its spec doc.
+ */
+export const SPEC_FILES: Record<string, string> = {
+  'R/.wayfinder/sync/map.md': '# Definitions and their sync\n\n## Destination',
+  'R/.wayfinder/sync/issues/01-pick.md': '# 01 — Pick\n\nType: grilling\nStatus: resolved\nBlocked by: none',
+  'R/.wayfinder/sync/implementation/01-skeleton.md': '# 01: Walking skeleton\n\n**What to build:** It.\n\n**Blocked by:** None (can start immediately).\n\n**Status:** done',
+  'R/.wayfinder/sync/implementation/02-schemas.md': '# 02: Schemas\n\n**Blocked by:** 01, 03. The `exclude` list was added 2026-12-02.\n\n**Status:** claimed',
+  'R/.wayfinder/sync/implementation/03-gate.md': '# 03: Gate\n\n**Blocked by:** 01\n\n**Status:** ready-for-agent',
+  'R/.wayfinder/sync/implementation/04-dropped.md': '# 04: Dropped\n\n**Status:** out-of-scope',
+  'R/.wayfinder/scaffold/map.md': '# SDLC scaffold',
+  'R/.wayfinder/scaffold/issues/01-a.md': '# 01 — A\n\nStatus: resolved',
+  'R/docs/specs/sync.md': '# Spec: Definitions and their sync\n\nStatus: ready-for-agent, approved 2026-11-26',
+  'R/docs/specs/scaffold.md': '# Spec: the SDLC scaffold\n\nStatus: draft',
+  'R/docs/specs/unrelated.md': '# Spec with no effort folder',
+  'R/app/implementation/01-notes.md': '# not a ticket, no status',
+}
+
+export function fakeIo(run: Io['run'] = async () => ({ exitCode: 1, stdout: '', stderr: 'gh: not a repo' }), files: Record<string, string> = FILES): Io {
+  const d = dirs(files)
   return {
     list: async path => d[path] ?? [],
     read: async path => {
-      if (!(path in FILES)) throw new Error(`ENOENT ${path}`)
-      return FILES[path]!
+      if (!(path in files)) throw new Error(`ENOENT ${path}`)
+      return files[path]!
     },
     run,
   }
