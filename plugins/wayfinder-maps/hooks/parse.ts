@@ -90,7 +90,12 @@ export function parseHeadDoc(text: string): { title?: string; status?: string } 
   let title: string | undefined
   let status: string | undefined
   for (const line of text.split(/\r?\n/).slice(0, 30)) {
-    if (!title && /^# /.test(line)) title = cleanTitle(line, -1)
+    if (!title && /^# /.test(line)) {
+      // `# Spec: the SDLC scaffold` reads as `SDLC scaffold` under the Specs heading.
+      const full = cleanTitle(line, -1)
+      const clean = full.replace(/^spec\s*(?:[·:—]|\s-)\s*(the\s+)?/i, '')
+      title = clean === full ? full : clean.charAt(0).toUpperCase() + clean.slice(1)
+    }
     const field = line.match(HEADER_FIELD)
     if (field && field[1]?.toLowerCase() === 'status') status = (field[2] ?? '').replace(/\*+/g, '').trim()
   }
