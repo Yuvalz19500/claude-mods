@@ -56,5 +56,6 @@ When every item passes and the user OKs the merge:
 ## 7. Close the ticket
 
 - Remove every worktree the thread made (`git worktree remove`, then delete its folder), delete the ticket branch and its fixer branches locally and on the remote, stop any app or engine it started, and confirm the sweep is clean. If the cloud can't delete remote branches, list them for the wave's final cleanup.
-- Reply with the result in one short message (the merged PR, what verify and review found and fixed, the tests that run only in the wave's full run), and tell the coordinator the ticket has merged, so it can start the wave's merge thread once the last ticket is in.
+- Leave the ticket's checklist and screenshot artifacts in place: the wave merge thread deletes them once the whole wave is approved (`wayfinder-wave-runner` **The wave's artifacts**).
+- Reply with the result in one short message (the merged PR, what verify and review found and fixed, the tests that run only in the wave's full run, the links of the checklist and every other artifact page the ticket published), and tell the coordinator the ticket has merged, with those artifact links, so it can start the wave's merge thread once the last ticket is in and list them in its brief.
 - Resolve the thread.

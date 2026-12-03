@@ -46,7 +46,7 @@ A ticket that needs the user's own machine (a desktop app, an OS only that machi
 
 Add these lines to the wave brief (`wayfinder-wave-runner` **Wave start**):
 
-> Regular-session mode: follow `implement-ticket` with the overrides in `regular-sessions.md` beside the `wayfinder-wave-runner` skill (In a ticket session). Use the tdd and code-review skills. Never commit or push; the parent commits and merges. Run tests locally in this worktree. Publish this ticket's checklist as an Artifact page and end with a report: what changed, the checks you ran and their results, the checklist link. Ask the user in this session before any live call to an outside service.
+> Regular-session mode: follow `implement-ticket` with the overrides in `regular-sessions.md` beside the `wayfinder-wave-runner` skill (In a ticket session). Use the tdd and code-review skills. Never commit or push; the parent commits and merges. Run tests locally in this worktree. Publish this ticket's checklist as an Artifact page and end with a report: what changed, the checks you ran and their results, the checklist link and the link of every other artifact page you published (screenshots included). Never delete them; the parent does at the end of the wave. Ask the user in this session before any live call to an outside service.
 
 For a map ticket, the brief from `wayfinder-map-threads` stays, except that it commits nothing: it writes the answer, the status, the Decisions line and any new tickets in its worktree and reports, and the parent commits and merges them as below.
 
@@ -84,7 +84,9 @@ Ticket branches stay local: there are no ticket PRs and nothing to delete on the
 
 ### The wave's full run and merge
 
-Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, the merge into `main` and the cleanup. "In the cloud" and "the container that ran it" read as "this machine" on this path.
+Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, deleting the wave's artifacts, the merge into `main` and the cleanup.
+
+The artifacts are the parent's to delete (`wayfinder-wave-runner` **The wave's artifacts**): every checklist and screenshot page the ticket sessions named in their reports, collected as the reports arrived. After the closing run is green and before the wave merges into `main`, delete each with the Artifact tool's `delete` action; the user confirms each in this session. If a delete is refused or can't be confirmed, stop, go on with the merge, and end with the links that remain. "In the cloud" and "the container that ran it" read as "this machine" on this path.
 
 What else changes from the project wording:
 
