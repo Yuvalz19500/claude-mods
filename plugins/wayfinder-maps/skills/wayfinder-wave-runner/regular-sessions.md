@@ -55,8 +55,8 @@ For a map ticket, the brief from `wayfinder-map-threads` stays, except that it c
 What changes in `implement-ticket`:
 
 - **Step 1.** No ticket branch to cut, no push, no ticket PR: the worktree's branch is the ticket branch.
-- **Steps 2 and 3.** Never commit or push. Tests run locally in this worktree: the ticket's affected tests against the wave branch. The worktrees share the machine's CPUs, so when several tickets run heavy end-to-end runs at once, queue them one at a time rather than skip them.
-- **Code review moves before the checklist.** Run `code-review` over the ticket's diff against the wave branch, and the `test-audit` audit of the tests it added or changed, before publishing the checklist, since the parent merges right after the user's OK. Fix what they find, then the closing affected run.
+- **Steps 2 and 3.** Never commit or push. Tests run locally in this worktree: the ticket's own tests against the wave branch (`implement-ticket` step 3). The worktrees share the machine's CPUs, so when several tickets run heavy end-to-end runs at once, queue them one at a time rather than skip them.
+- **Code review moves before the checklist.** Run `code-review` over the ticket's diff against the wave branch, and the `test-audit` audit of the tests it added or changed, before publishing the checklist, since the parent merges right after the user's OK. Fix what they find with the cheap checks only; no end-to-end run until the wave's full run.
 - **Step 5.** Publish the checklist as an Artifact page with a comment box per card, as `wayfinder-wave-runner` **Manual-test checklist** says, then report and stop. Fix the user's notes in this session when they come, then report again.
 - **Live vendor calls** (anything that reaches an outside service for real): ask the user in this session and wait for their yes, every time.
 - **Steps 6 and 7** are the parent's (below). Don't merge, don't delete branches, don't resolve anything.
