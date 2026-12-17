@@ -84,9 +84,9 @@ Ticket branches stay local: there are no ticket PRs and nothing to delete on the
 
 ### The wave's full run and merge
 
-Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, deleting the wave's artifacts, the merge into the wave's base (`map/<map>` or `main`) and the cleanup.
+Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, deleting the wave's artifacts, the merge into `main` and the cleanup.
 
-The artifacts are the parent's to delete (`wayfinder-wave-runner` **The wave's artifacts**): every checklist and screenshot page the ticket sessions named in their reports, collected as the reports arrived. After the closing run is green and before the wave merges into its base, delete each with the Artifact tool's `delete` action; the user confirms each in this session. If a delete is refused or can't be confirmed, stop, go on with the merge, and end with the links that remain. "In the cloud" and "the container that ran it" read as "this machine" on this path.
+The artifacts are the parent's to delete (`wayfinder-wave-runner` **The wave's artifacts**): every checklist and screenshot page the ticket sessions named in their reports, collected as the reports arrived. After the closing run is green and before the wave merges into `main`, delete each with the Artifact tool's `delete` action; the user confirms each in this session. If a delete is refused or can't be confirmed, stop, go on with the merge, and end with the links that remain. "In the cloud" and "the container that ran it" read as "this machine" on this path.
 
 What else changes from the project wording:
 

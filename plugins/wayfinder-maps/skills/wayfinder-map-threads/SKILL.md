@@ -15,7 +15,7 @@ First check which tools this session has, as `regular-sessions.md` beside the `w
 
 ## 1. Find the frontier
 
-- Load the map. For the local-markdown tracker, that's `.scratch/<effort>/map.md` and `.scratch/<effort>/issues/NN-*.md` (or the same under `.wayfinder/<effort>/`) on the map's branch `map/<effort>` where it exists on the remote, otherwise on `main`. If the map's latest changes sit on another unmerged branch, use that branch and say so.
+- Load the map. For the local-markdown tracker, that's `.scratch/<effort>/map.md` and `.scratch/<effort>/issues/NN-*.md` (or the same under `.wayfinder/<effort>/`) on the map's branch `map/<effort>` while the map is being charted there, otherwise on `main` (where the map lands, docs only, before its first wave). If the map's latest changes sit on another unmerged branch, use that branch and say so.
 - The frontier is every ticket whose `Status:` is open (not claimed, resolved or out of scope) and whose `Blocked by:` tickets are all resolved.
 - If the user named one ticket, the wave is just that ticket.
 - If the frontier is empty, report what blocks it (open blockers, tickets waiting on the user) and stop.
