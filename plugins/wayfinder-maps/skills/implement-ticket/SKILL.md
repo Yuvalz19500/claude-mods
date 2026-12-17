@@ -7,14 +7,14 @@ description: "Use in a wave's ticket thread or ticket session: build one spec ti
 
 A wave gives every frontier ticket its own thread, with its own cloud container (see `wayfinder-wave-runner`). This skill is what one of those threads does, from the first commit to the merge. The thread owns exactly one ticket. It never works another ticket, and it never runs the wave's full suite: that runs once for the whole wave, after every ticket has merged.
 
-The brief that started the thread names the spec, the ticket, the wave number `N` and the wave branch `claude/wave-N`.
+The brief that started the thread names the spec, the ticket, the wave number `N` and the wave branch `<map>/wave-N`, where `<map>` is the map's name (`wayfinder-wave-runner` **Branches and PRs**). Never push under a generated branch name such as `claude/project-thread-...`, even if the harness assigned one: rename the branch to the one below before the first push (`wayfinder-wave-runner` **Never a generated branch name**).
 
 **Regular-session mode.** When the brief says so, this is a nested session in its own worktree, started by a parent session outside a Claude project. Follow the steps below with the overrides under **In a ticket session** in `regular-sessions.md` beside the `wayfinder-wave-runner` skill (`find ~/.claude/plugins -path '*wayfinder-maps*/skills/wayfinder-wave-runner/regular-sessions.md'`). In short: step 1 cuts no branch and opens no PR; nothing is committed or pushed; tests run in this worktree; code review and the test audit run before the checklist; the report goes back to the parent, which verifies, commits and merges (steps 6 and 7 are the parent's).
 
 ## 1. Set up
 
 - Read the spec, the ticket, and every research note or decision the ticket points to. State the ticket's number and title in the thread.
-- `git fetch origin claude/wave-N` and cut the ticket branch from it: `claude/wave-N--NNN-<short-name>` (the ticket number and two or three words of its title). Push it and open a draft PR from it into `claude/wave-N`, titled `Wave N · NNN: <title>`, closing only this ticket.
+- `git fetch origin <map>/wave-N` and cut the ticket branch from it: `<map>/wave-N--NNN-<short-name>` (the ticket number and two or three words of its title). Push it and open a draft PR from it into `<map>/wave-N`, titled `<map> wave N · NNN: <title>`, closing only this ticket.
 - Post a progress checklist with the steps below.
 
 ## 2. Implement, test-first
@@ -29,7 +29,7 @@ Rules for the implementation, and for every subagent the thread starts (briefs m
 
 ## 3. Test the ticket, here
 
-This is the ticket's one end-to-end run before the wave's full run, so the build the user checks is sound. Right after implementing, run in this thread's own container the cheap layers the ticket affects (type checks, lint, unit and backend tests) and the ticket's own end-to-end specs: the ones it added or edited and the ones that drive the screens it changed. Take them from the repo's affected-tests command with `claude/wave-N` as its base (the `lean-tests` skill sets one up if the repo lacks it), but when a change to a shared kit, fixture or config widens its pick to a large share of the suite, run only the ticket's own specs: the wave's full run covers the rest.
+This is the ticket's one end-to-end run before the wave's full run, so the build the user checks is sound. Right after implementing, run in this thread's own container the cheap layers the ticket affects (type checks, lint, unit and backend tests) and the ticket's own end-to-end specs: the ones it added or edited and the ones that drive the screens it changed. Take them from the repo's affected-tests command with `<map>/wave-N` as its base (the `lean-tests` skill sets one up if the repo lacks it), but when a change to a shared kit, fixture or config widens its pick to a large share of the suite, run only the ticket's own specs: the wave's full run covers the rest.
 - Long runs go detached with a watcher and check-ins (see `wayfinder-wave-runner`, **Long runs**), with failures streamed to a file as they happen.
 - Fix every failure, pre-existing and flaky ones included, at its cause; never skip, quarantine or rerun until green. Then rerun only the failed tests until they pass. When several failures share one cause (the pointer, focus, an animation, timing under load), fix it once where all tests get it (the shared kit or fixture), not test by test.
 - Tests that only run on an OS the cloud doesn't have are listed in the ticket PR for the repo's pre-release pass; no test here needs a machine of the user's.
@@ -43,15 +43,15 @@ Run the repo's verify over every screen the ticket touched (its own verify skill
 - Publish a checklist artifact page for this ticket only, following `wayfinder-wave-runner`'s **Manual-test checklist**: only what the user must see in the running app or do on their own machines, short numbered steps on every card, a comment box per card saved to the artifact's shared store, the command that runs this ticket's build at the top. Everything Claude can check itself is run and kept off the page.
 - Mark the PR ready for review, reply in the thread with the checklist link, and stop. Don't start walking the items until the user says to.
 - When they say start, walk the checklist one item at a time as `wayfinder-wave-runner` describes. Read their comment boxes when they ask.
-- **Checklist fixes are quick iterations.** Fix what they find right away, one fixer subagent per finding (or per small group sharing a cause or the same files), in parallel, each on its own `claude/wave-N--NNN-<short-name>--<fix>` branch in its own worktree. Fixers write the fix and the specs that would catch it, run only the cheap checks (type checks, lint and quick stages, the unit or backend tests of what they changed) and merge into the ticket branch. No end-to-end run for them: the wave's full run covers them. Re-checks of fixes go at the end of the checklist. Rules the user states while testing are saved as conventions and added to the repo's verify checks.
+- **Checklist fixes are quick iterations.** Fix what they find right away, one fixer subagent per finding (or per small group sharing a cause or the same files), in parallel, each on its own `<map>/wave-N--NNN-<short-name>--<fix>` branch in its own worktree. Fixers write the fix and the specs that would catch it, run only the cheap checks (type checks, lint and quick stages, the unit or backend tests of what they changed) and merge into the ticket branch. No end-to-end run for them: the wave's full run covers them. Re-checks of fixes go at the end of the checklist. Rules the user states while testing are saved as conventions and added to the repo's verify checks.
 
 ## 6. Pre-merge pass, after the user's OK
 
 When every item passes and the user OKs the merge:
-1. Merge the latest `claude/wave-N` into the ticket branch, so the pass tests the ticket as it will land beside the tickets already merged.
-2. Run, side by side: `code-review` over the ticket's diff against `claude/wave-N` (the ticket's only review), verify of the screens changed since step 4 (checklist and review fixes), and the `test-audit` skill's audit of the tests the ticket added or changed. Each phase's fixes go to parallel fixer subagents as in step 5, never one agent for the whole list.
+1. Merge the latest `<map>/wave-N` into the ticket branch, so the pass tests the ticket as it will land beside the tickets already merged.
+2. Run, side by side: `code-review` over the ticket's diff against `<map>/wave-N` (the ticket's only review), verify of the screens changed since step 4 (checklist and review fixes), and the `test-audit` skill's audit of the tests the ticket added or changed. Each phase's fixes go to parallel fixer subagents as in step 5, never one agent for the whole list.
 3. No end-to-end run here. The fixers write the fix and the specs that would catch it and run only the cheap checks; then the whole ticket branch passes the cheap checks once (type checks, lint and quick stages, the unit and backend tests of what the ticket changed). The wave's one full run, after every ticket has merged, runs every end-to-end spec once, these included. Running them here as well would run them twice and hold the wave for hours.
-4. Merge the ticket PR into `claude/wave-N`. If the wave branch moved meanwhile (another ticket merged), merge it in, resolve the conflicts, and run the cheap checks again; no end-to-end rerun for what came in. Mark the ticket done in the tracker on the wave branch. Do this within the hour of the user's OK: the wave merge waits on the last ticket.
+4. Merge the ticket PR into `<map>/wave-N`. If the wave branch moved meanwhile (another ticket merged), merge it in, resolve the conflicts, and run the cheap checks again; no end-to-end rerun for what came in. Mark the ticket done in the tracker on the wave branch. Do this within the hour of the user's OK: the wave merge waits on the last ticket.
 
 ## 7. Close the ticket
 

@@ -15,14 +15,14 @@ First check which tools this session has, as `regular-sessions.md` beside the `w
 
 ## 1. Find the frontier
 
-- Load the map. For the local-markdown tracker, that's `.scratch/<effort>/map.md` and `.scratch/<effort>/issues/NN-*.md` on `main`. If the map's latest changes sit on an unmerged branch, use that branch and say so.
+- Load the map. For the local-markdown tracker, that's `.scratch/<effort>/map.md` and `.scratch/<effort>/issues/NN-*.md` (or the same under `.wayfinder/<effort>/`) on the map's branch `map/<effort>` where it exists on the remote, otherwise on `main`. If the map's latest changes sit on another unmerged branch, use that branch and say so.
 - The frontier is every ticket whose `Status:` is open (not claimed, resolved or out of scope) and whose `Blocked by:` tickets are all resolved.
 - If the user named one ticket, the wave is just that ticket.
 - If the frontier is empty, report what blocks it (open blockers, tickets waiting on the user) and stop.
 
 ## 2. Claim the wave
 
-Set `Status: claimed` on every wave ticket in one commit, `Claim map tickets NN, NN for threads`, and push it to `main`. Concurrent sessions then skip them. Touch only the `Status:` lines.
+Set `Status: claimed` on every wave ticket in one commit, `Claim map tickets NN, NN for threads`, and push it to the branch the map was loaded from (`map/<effort>` or `main`). Concurrent sessions then skip them. Touch only the `Status:` lines.
 
 ## 3. Route each ticket
 
@@ -39,7 +39,7 @@ Only the project chat session can start threads. In a regular Claude Code sessio
 
 The brief for each thread:
 
-> Work exactly one ticket of the wayfinder map at `<map path>`: ticket NN, "<title>". Read the wayfinder skill (`find ~/.claude/plugins/cache -path '*engineering/wayfinder/SKILL.md'`) and follow its "Work through the map" steps from step 3, for this ticket only. It is already claimed. Resolve it as its `Type:` line says, and load the skills the map's Notes name. Follow the map's Notes (design artifacts, prototype and research branches, spend cap). Record the answer under `## Answer`, set `Status: resolved`, add one line to the map's Decisions so far, and add or graduate any tickets the answer surfaces. Commit on branch `map/NN-<slug>` and open a PR. When it resolves, list the tickets it unblocked. Don't start them; the user starts the next wave by running wayfinder again.
+> Work exactly one ticket of the wayfinder map at `<map path>`: ticket NN, "<title>". Read the wayfinder skill (`find ~/.claude/plugins/cache -path '*engineering/wayfinder/SKILL.md'`) and follow its "Work through the map" steps from step 3, for this ticket only. It is already claimed. Resolve it as its `Type:` line says, and load the skills the map's Notes name. Follow the map's Notes (design artifacts, prototype and research branches, spend cap). Record the answer under `## Answer`, set `Status: resolved`, add one line to the map's Decisions so far, and add or graduate any tickets the answer surfaces. Commit on branch `<effort>/NN-<slug>` (`<effort>` is the map's folder name) and open a PR into the map's branch `map/<effort>`, or into `main` where the map has no branch. Never push under a generated branch name such as `claude/project-thread-...`, even if the harness assigned one: rename the branch first. When it resolves, list the tickets it unblocked. Don't start them; the user starts the next wave by running wayfinder again.
 
 ## 5. Report
 
