@@ -8,7 +8,7 @@ To read it from another skill: `find ~/.claude/plugins -path '*wayfinder-maps*/s
 
 Before claiming anything, look at the tools this session has. A tool counts when it is loaded or only listed as a deferred tool (load a deferred one with ToolSearch, e.g. `select:mcp__ccd_session__start_session`). Take the first that matches, and say which path in one line:
 
-1. **Project path.** Any of `start_thread_session`, `start_rc_session` or `get_channel_session_id` is there. You are in a Claude project: its coordinator has `start_thread_session`, and a thread has only `get_channel_session_id`. Follow the skills exactly as written: threads, one cloud container per thread, `claude/wave-N` with a draft PR.
+1. **Project path.** Any of `start_thread_session`, `start_rc_session` or `get_channel_session_id` is there. You are in a Claude project: its coordinator has `start_thread_session`, and a thread has only `get_channel_session_id`. Follow the skills exactly as written: threads, one cloud container per thread, `<map>/wave-N` with a draft PR.
 2. **Regular-session path.** No project tool, but `mcp__ccd_session__start_session` is there (a regular Claude Code session, e.g. the desktop app's Code tab). Follow **Regular sessions** below.
 3. **One session.** Neither is there (e.g. a terminal session with no session tools). Run the flow in this session with one implementer subagent per ticket in the background, each in its own worktree, as `implement-frontier` **Without sessions** describes.
 
@@ -25,14 +25,14 @@ The app refuses `start_session` in a turn that another session's message or an a
 ### Claim, then cut
 
 1. Claim every ticket of the wave in one commit, and push it, before any worktree is cut. The worktrees then start from a branch that already shows them claimed, and other sessions skip them.
-2. For a wave: cut `claude/wave-N` locally, push it and open its draft PR (as `implement-frontier` step 4), all before the first start. `source_branch` takes only a local branch.
+2. For a wave: cut `<map>/wave-N` locally, push it and open its draft PR (as `implement-frontier` step 4), all before the first start. `source_branch` takes only a local branch.
 
 ### Start one session per ticket
 
 One `mcp__ccd_session__start_session` call per ticket, all in the same turn:
 
 - `initiation: "user_asked"` (the user asked for the wave by running the skill), `context: "fresh"`.
-- `use_worktree: true`, `source_branch` the wave branch (`claude/wave-N`), or for a map ticket the map's branch (`main`, or the unmerged branch the map's changes sit on).
+- `use_worktree: true`, `source_branch` the wave branch (`<map>/wave-N`), or for a map ticket the map's branch (`map/<map>` where it exists, otherwise `main`, or the unmerged branch the map's changes sit on).
 - `name`: short, e.g. `t-007-login-form` or `map-04-pricing`. `branch_name`: the same slug.
 - `wake_when_done: true`, so each report reaches the parent.
 - `prompt`: the brief from the skill, plus the lines under **The ticket brief** below. `background`: at least 80 characters on the wave and where this ticket fits.
@@ -84,9 +84,9 @@ Ticket branches stay local: there are no ticket PRs and nothing to delete on the
 
 ### The wave's full run and merge
 
-Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, deleting the wave's artifacts, the merge into `main` and the cleanup.
+Once every ticket has merged, the parent itself does what the wave merge thread does in a project (`wayfinder-wave-runner` **The full run**): the one full run, locally in the parent's checkout on the wave branch, detached and watched (**Long runs**), its fixes proven on this machine, the closing run, deleting the wave's artifacts, the merge into the wave's base (`map/<map>` or `main`) and the cleanup.
 
-The artifacts are the parent's to delete (`wayfinder-wave-runner` **The wave's artifacts**): every checklist and screenshot page the ticket sessions named in their reports, collected as the reports arrived. After the closing run is green and before the wave merges into `main`, delete each with the Artifact tool's `delete` action; the user confirms each in this session. If a delete is refused or can't be confirmed, stop, go on with the merge, and end with the links that remain. "In the cloud" and "the container that ran it" read as "this machine" on this path.
+The artifacts are the parent's to delete (`wayfinder-wave-runner` **The wave's artifacts**): every checklist and screenshot page the ticket sessions named in their reports, collected as the reports arrived. After the closing run is green and before the wave merges into its base, delete each with the Artifact tool's `delete` action; the user confirms each in this session. If a delete is refused or can't be confirmed, stop, go on with the merge, and end with the links that remain. "In the cloud" and "the container that ran it" read as "this machine" on this path.
 
 What else changes from the project wording:
 

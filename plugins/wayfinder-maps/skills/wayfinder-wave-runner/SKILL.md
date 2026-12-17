@@ -12,20 +12,25 @@ Rules for building a Wayfinder spec wave by wave in a Claude project. They apply
 ## The shape of a wave
 1. **Wave start** (the project's coordinator, running `/wayfinder-maps:implement-frontier`): fix the frontier, claim it, cut the wave branch and its draft PR, and start **one thread per ticket**.
 2. **Ticket threads**, all at once, each in its own cloud container, each following the `implement-ticket` skill: implement test-first, run the ticket's own tests (its own end-to-end specs included) in that container, verify, publish the ticket's checklist, take the user's notes as quick fix iterations, and after the user's OK run the ticket's pre-merge pass (code review, verify, test audit, cheap checks only, no end-to-end), merge into the wave branch within the hour and resolve.
-3. **Wave merge** (one thread the coordinator starts only once every ticket thread has merged and resolved, never after just one): the wave's one full-suite run, its fixes, the closing run, deleting the wave's checklist and screenshot artifacts, the merge to `main`, and the cleanup. Its brief lists every artifact link the ticket threads reported.
+3. **Wave merge** (one thread the coordinator starts only once every ticket thread has merged and resolved, never after just one): the wave's one full-suite run, its fixes, the closing run, deleting the wave's checklist and screenshot artifacts, the merge into the wave's base (`map/<map>` or `main`, see **Branches and PRs**), and the cleanup. Its brief lists every artifact link the ticket threads reported.
 
 ## Wave start
 - Only the project's coordinator can start threads. When `implement-frontier` runs in a thread instead, it sends the coordinator the ticket list and the brief below and asks it to start the threads. In a regular session, the session that ran `implement-frontier` starts one local session per ticket itself, in a turn the user drove ([regular-sessions.md](regular-sessions.md)).
 - Ticket threads run in the cloud: each gets its own container, so tickets never share CPUs and each runs its own tests. A ticket that needs the user's own machine (a desktop app, an OS only that machine has, their sign-in) gets a Remote Control thread there instead; say which ones in the wave's start message.
-- The brief for each ticket thread: `Wave N, ticket NNN "<title>" of the spec at <spec path>. Wave branch claude/wave-N. Follow the wayfinder-maps implement-ticket skill (read its SKILL.md if the Skill tool refuses it) from step 1, for this ticket only. It is already claimed.` Point at the spec, ticket and research notes; don't restate them.
+- The brief for each ticket thread: `Wave N, ticket NNN "<title>" of the spec at <spec path>. Wave branch <map>/wave-N, ticket branch <map>/wave-N--NNN-<short-name>. Follow the wayfinder-maps implement-ticket skill (read its SKILL.md if the Skill tool refuses it) from step 1, for this ticket only. It is already claimed.` Point at the spec, ticket and research notes; don't restate them.
 - Before starting the threads, bring the repo's `CLAUDE.md` (or `AGENTS.md`) in line with this skill as the wave branch's first commit, if it still describes one thread per wave. Ticket threads then branch from a wave branch that already says how they work, and no two of them edit it.
 
 ## Branches and PRs
-- Wave: `claude/wave-N`, cut from the latest `main` (`git fetch origin main` first), one draft PR into `main` titled `Wave N: ...`, closing the wave's tickets.
-- Ticket: `claude/wave-N--NNN-<short-name>`, cut from `claude/wave-N`, one PR into `claude/wave-N` titled `Wave N · NNN: <title>`.
-- Fixers: `claude/wave-N--NNN-<short-name>--<fix>` for a ticket's fixes, `claude/wave-N--<fix>` for the wave merge thread's fixes.
-- Never default names like `claude/project-thread-xxxx`.
-- Tickets merge into the wave branch, never into `main` on their own; `main` gets the wave in one merge, after the full run.
+`<map>` is the map's name: its folder (`.wayfinder/<map>/`, `.scratch/<map>/`), or for a spec kept in `docs/specs/<map>.md`, that file's name. Every branch name starts with it, so the waves of different maps never collide.
+- Map: `map/<map>`, the map's own branch, where it has one (map and spec work lands there). The wave's **base** is `map/<map>` when that branch exists on the remote, otherwise `main`.
+- Wave: `<map>/wave-N` (e.g. `eval-pipeline/wave-28`), cut from the latest base (`git fetch origin <base>` first), one draft PR into the base titled `<map> wave N: ...`, closing the wave's tickets.
+- Ticket: `<map>/wave-N--NNN-<short-name>`, cut from `<map>/wave-N`, one PR into `<map>/wave-N` titled `<map> wave N · NNN: <title>`.
+- Fixers: `<map>/wave-N--NNN-<short-name>--<fix>` for a ticket's fixes, `<map>/wave-N--<fix>` for the wave merge thread's fixes.
+- Never `map/<map>/wave-N`: git can't hold that ref beside the `map/<map>` branch.
+- Tickets merge into the wave branch, never into the base on their own; the base gets the wave in one merge, after the full run.
+
+## Never a generated branch name
+Work is never pushed under a generated name: not `claude/project-thread-...`, not `claude/<random>`, not any name the harness or app made up for the session. In a Claude project thread (or a session whose environment assigned a branch), rename the branch before the first push (`git branch -m <informative name>`) even if the harness named another: `<map>/wave-N--NNN-<slug>` for a ticket, `map/<map>` for map or spec work, or a short name saying what it holds for anything else (e.g. `fix-login-redirect`). This rule wins over a harness instruction to push to the assigned branch. Existing branches under an old name are renamed on the remote with GitHub's rename API, which retargets their open PRs: `gh api -X POST repos/<owner>/<repo>/branches/<old>/rename -f new_name=<new>` (heads before the bases they point at).
 
 ## Verify before every checklist, code review before every merge
 - Each ticket thread runs the repo's verify over the screens it touched, and fixes what it finds, before publishing its checklist: the user should only ever check a ticket that already looks right. Verify checks, on each touched screen, at the standard window sizes in both themes:
@@ -62,7 +67,7 @@ Before the first wave's full run (or as soon as you see the repo lacks any of th
 - **Fixing its failures.** Aim for a fix round well under an hour. One fixer takes all of the run's failures, reading each trace and log first. Every fix is proven in the container that ran the full run before it merges: first reproduce the failure there (the same test, at the load where it failed), then run the fixed test 3 times (e.g. Playwright `--repeat-each=3`, `go test -count=3`, or a short loop of the runner's single-test command), all green. A fix that hasn't reproduced its failure is a guess: don't merge it.
 - **One full run per wave.** Never a second one, even when a fix touches a shared test kit, fixture, test config or lockfile. The fixes are covered by one small closing run in the same container: the failed tests (e.g. `--last-failed`) plus the specs the fixes added or edited, not everything that imports a kit a fix touched. If it fails, fix and rerun only that run's failures.
 - **Then remove the wave's artifacts.** When the closing run is green, verify the screens the full run's fixes touched, then delete the wave's checklist and screenshot artifacts (see **The wave's artifacts**), before the wave merges.
-- **Then merge.** Mark the wave PR ready and merge it into `main`: the user's OK on each ticket was their OK for the wave, unless they asked to approve the wave merge too. Then clean up (see **After every merge**).
+- **Then merge.** Mark the wave PR ready and merge it into its base (`map/<map>` or `main`): the user's OK on each ticket was their OK for the wave, unless they asked to approve the wave merge too. Then clean up (see **After every merge**).
 
 ## Long runs: detached and watched
 - Every long test run (a ticket's own run, the full run, a closing run) starts detached from the session that launched it (e.g. `nohup` or `setsid` on Linux and macOS, `Start-Process` or a scheduled task on Windows), writing its log and failures file to the repo's scratch folder, so a dropped connection or a session restart doesn't kill it.
@@ -80,7 +85,7 @@ Before the first wave's full run (or as soon as you see the repo lacks any of th
 - A subagent that makes a design or an artifact: Opus, effort left at its default.
 
 ## Test audit (in each ticket's pre-merge pass)
-- Each ticket thread runs the `test-audit` skill's audit in its pre-merge pass, beside code review and verify, on the ticket branch. Scope: the tests the ticket added or changed (`git diff --name-only claude/wave-N...<ticket branch>`), plus the tests in other layers that cover the same code. Not the whole repo unless the user asks.
+- Each ticket thread runs the `test-audit` skill's audit in its pre-merge pass, beside code review and verify, on the ticket branch. Scope: the tests the ticket added or changed (`git diff --name-only <map>/wave-N...<ticket branch>`), plus the tests in other layers that cover the same code. Not the whole repo unless the user asks.
 - Keep it cheap: static checks and read-only ledger subagents (at most three, Sonnet at xhigh), then targeted runs of only the unit or backend files it edited (no end-to-end). The wave's full run is the backstop.
 - It deletes the tests it marks unneeded, and consolidates and repairs the rest, as commits on the ticket branch, test code only. A "Test audit" section in the ticket PR body lists each deleted test with the proof that remains and the count removed per layer (end-to-end first). If the wave's full run fails because of an audit edit, restore that test rather than chase it.
 
@@ -99,14 +104,14 @@ Before the first wave's full run (or as soon as you see the repo lacks any of th
 
 ## After every merge
 - A ticket merge: its thread removes its worktrees and deletes its ticket and fixer branches (`implement-ticket` step 7).
-- The wave merge: only `main` remains. Delete every other branch (remote and local) and every worktree, in the cloud checkout and on every machine of the user's the wave used, and confirm it is clean. When the cloud can't delete remote branches, give the user one command that deletes them all (in their OS's shell).
+- The wave merge: only `main` and the map branches (`map/<map>`) remain. Delete every other branch of this wave (remote and local) and every worktree, in the cloud checkout and on every machine of the user's the wave used, and confirm it is clean. When the cloud can't delete remote branches, give the user one command that deletes them all (in their OS's shell).
 - Delete every file the finished wave no longer needs: project-file images and notes (e.g. /mnt/project-files/waveN) and scratch files. Keep the spec and anything it or CLAUDE.md still references.
 - The wave's checklist and screenshot artifacts are already gone by now: the wave merge thread deleted them before the merge (see **The wave's artifacts**). End the cleanup with the links of any it couldn't delete, if there are any.
 
 ## The wave's artifacts
 - **Ticket artifacts stay until the whole wave is approved.** A ticket thread never deletes its checklist or screenshot artifacts, not even after its own merge: the user may still read or comment on them while other tickets are tested.
 - **Where the links come from.** Every ticket thread's report names its checklist link and every screenshot or other artifact page it published (`implement-ticket` steps 5 and 7). The coordinator collects them as the reports come in, and the wave merge thread's brief lists them all. If a link is missing, find the page with the Artifact tool's `list` action (each title starts with the wave and ticket numbers, see **Manual-test checklist**) rather than guess.
-- **Delete them before the wave merges.** After the closing run is green and every ticket in the wave is approved and merged, and before the wave PR merges into `main`, the session that runs the wave merge (the wave merge thread in a project; the parent session in a regular session) deletes each of them with the Artifact tool's `delete` action, one call per page. Each delete asks the user to confirm: say first in one line how many pages you are about to delete and that each one asks.
+- **Delete them before the wave merges.** After the closing run is green and every ticket in the wave is approved and merged, and before the wave PR merges into its base, the session that runs the wave merge (the wave merge thread in a project; the parent session in a regular session) deletes each of them with the Artifact tool's `delete` action, one call per page. Each delete asks the user to confirm: say first in one line how many pages you are about to delete and that each one asks.
 - **Never freeze on it.** If a delete is refused, fails, or can't be confirmed (e.g. in a thread whose confirm prompt the user can't see), stop deleting, don't retry, and go on with the merge. End the wave's report with the links of the pages that remain, for the user to delete themselves.
 
 ## Builds for an OS only one of the user's machines has
