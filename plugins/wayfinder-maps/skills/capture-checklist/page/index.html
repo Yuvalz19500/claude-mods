@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture checklist</title>
+<meta name="claude:search" content="A review checklist for one ticket of a software build. Each card shows a recorded video or screenshots of one check running, the errors seen while it ran, and Approve or Needs change buttons with a comment box. Works like a QA sign-off sheet or a video test report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#eef1fb);--soft:light-dark(#eef2ff,#141a2e);--line:light-dark(#d7ddf0,#263052);--blue:#1240e0;--ok:#1f8a4c;--bad:#c2410c;--mute:light-dark(#5b6178,#9aa3c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:20px 16px}
+header div,main{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(28px,5vw,44px)/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 8px}
+h2{font:600 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0}
+header p{margin:4px 0;opacity:.9}
+code{font-size:14px;overflow-wrap:anywhere;background:rgba(255,255,255,.15);padding:2px 6px;border-radius:4px}
+main{padding:16px}
+#tally{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0 0 16px;font-weight:600}
+.card{border:1px solid var(--line);border-radius:10px;margin:0 0 20px;overflow:hidden}
+.top{display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;background:var(--soft)}
+.state{font-size:14px;font-weight:600;color:var(--mute)}
+.state.ok{color:var(--ok)}.state.bad{color:var(--bad)}
+.body{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;padding:16px}
+@media(max-width:820px){.body{grid-template-columns:minmax(0,1fr)}}
+video,img{width:100%;border-radius:6px;border:1px solid var(--line);background:#000;display:block}
+img{background:var(--soft);max-height:70vh;object-fit:contain}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
+.shots a{display:block}
+ol{margin:0 0 12px;padding-inline-start:20px}
+.expect{margin:0 0 12px}
+.log{font-size:14px;margin:0 0 12px;padding:8px 10px;border-radius:6px;background:var(--soft)}
+.log.clean{color:var(--ok)}.log ul{margin:4px 0 0;padding-inline-start:18px;overflow-wrap:anywhere}
+.manual{border-left:4px solid var(--bad);padding-left:10px;margin:0 0 12px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true].yes{background:var(--ok);border-color:var(--ok);color:#fff}
+button[aria-pressed=true].no{background:var(--bad);border-color:var(--bad);color:#fff}
+textarea{width:100%;min-height:72px;font:16px/1.4 Inter,sans-serif;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.saved{font-size:13px;color:var(--mute);min-height:1.4em}
+details{padding:0 16px 14px}summary{cursor:pointer;color:var(--mute);min-height:32px}
+.before{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:8px}
+.before p{margin:4px 0;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div><h1 id="title">Capture checklist</h1><p id="sub">Loading…</p><p id="run"></p></div></header>
+<main><div id="tally"></div><div id="list"></div></main>
+<script>
+{
+// checklist.json, written by the capture-checklist skill:
+// {title, ticket, build, recordedAt, items:[{id, title, steps:[], expect, manual?, versions:[{label, video?, captions?, screenshots:[], errors:[], warnings:[], failedRequests:[], fixed?}]}]}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const media = f => 'media/' + encodeURIComponent(f);
+let data = {items: []}, reviews = {}, db = null;
+
+function mediaHtml(v) {
+  let h = '';
+  if (v.video) h += `<video controls playsinline preload="metadata" src="${media(v.video)}">${v.captions ? `<track kind="captions" default srclang="en" label="Steps" src="${media(v.captions)}">` : ''}</video>`;
+  if (v.screenshots?.length) h += `<div class="shots">${v.screenshots.map(s => `<a href="${media(s)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(s)}" src="${media(s)}"></a>`).join('')}</div>`;
+  return h;
+}
+function logHtml(v) {
+  const bad = [...(v.errors || []), ...(v.failedRequests || [])];
+  const warn = v.warnings || [];
+  if (!bad.length && !warn.length) return '<div class="log clean">No errors, warnings or failed requests while this ran.</div>';
+  return `<div class="log">${bad.length ? `${bad.length} error${bad.length > 1 ? 's' : ''}` : 'No errors'}${warn.length ? `, ${warn.length} warning${warn.length > 1 ? 's' : ''}` : ''}<ul>${[...bad, ...warn].map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>`;
+}
+function card(it) {
+  const vs = it.versions || [], cur = vs[vs.length - 1] || {}, old = vs.slice(0, -1).reverse();
+  return `<section class="card" id="c-${esc(it.id)}">
+    <div class="top"><h2>${esc(it.title)}</h2><span class="state" id="s-${esc(it.id)}"></span></div>
+    <div class="body">
+      <div>${it.manual ? '' : mediaHtml(cur)}</div>
+      <div>
+        ${it.manual ? `<p class="manual"><strong>Run it yourself.</strong> ${esc(it.manual)}</p>` : ''}
+        ${cur.fixed ? `<p class="expect"><strong>Fixed:</strong> ${esc(cur.fixed)}</p>` : ''}
+        <ol>${(it.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+        <p class="expect"><strong>Expect:</strong> ${esc(it.expect)}</p>
+        ${it.manual ? '' : logHtml(cur)}
+        <div class="btns"><button class="yes" data-id="${esc(it.id)}" data-v="approved" aria-pressed="false">Approve</button><button class="no" data-id="${esc(it.id)}" data-v="change" aria-pressed="false">Needs change</button></div>
+        <textarea id="t-${esc(it.id)}" data-id="${esc(it.id)}" placeholder="What should change? Claude reads this."></textarea>
+        <div class="saved" id="m-${esc(it.id)}"></div>
+      </div>
+    </div>
+    ${old.length ? `<details><summary>Before (${old.length} earlier capture${old.length > 1 ? 's' : ''})</summary><div class="before">${old.map(v => `<div><p>${esc(v.label)}</p>${mediaHtml(v)}</div>`).join('')}</div></details>` : ''}
+  </section>`;
+}
+function paint(id) {
+  const r = reviews[id] || {}, it = data.items.find(i => i.id === id);
+  if (!it) return;
+  document.querySelectorAll(`button[data-id="${CSS.escape(id)}"]`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === r.verdict)));
+  const s = $('s-' + id);
+  const v = it?.versions?.length || 0;
+  s.textContent = r.verdict === 'approved' ? 'Approved' : r.verdict === 'change' ? 'Needs change' : (v > 1 ? `Re-captured (v${v})` : 'Not reviewed');
+  s.className = 'state' + (r.verdict === 'approved' ? ' ok' : r.verdict === 'change' ? ' bad' : '');
+  const t = $('t-' + id);
+  if (document.activeElement !== t && r.comment != null) t.value = r.comment;
+}
+function tally() {
+  const n = data.items.length, a = data.items.filter(i => reviews[i.id]?.verdict === 'approved').length, c = data.items.filter(i => reviews[i.id]?.verdict === 'change').length;
+  $('tally').innerHTML = `<span>${a} of ${n} approved</span><span>${c} need changes</span><span>${n - a - c} to review</span>`;
+}
+async function save(id, patch) {
+  reviews[id] = {...(reviews[id] || {}), ...patch, at: new Date().toISOString()};
+  paint(id); tally();
+  const m = $('m-' + id);
+  if (!db) { m.textContent = 'Not saved: sign in to claude.ai to save reviews.'; return; }
+  try { await db.doc('reviews/' + id).set(reviews[id]); m.textContent = 'Saved'; }
+  catch (e) { m.textContent = 'Not saved: ' + (e.message || e); }
+}
+const timers = {};
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]');
+  if (!b) return;
+  const cur = reviews[b.dataset.id]?.verdict;
+  save(b.dataset.id, {verdict: cur === b.dataset.v ? null : b.dataset.v});
+});
+document.addEventListener('input', e => {
+  const t = e.target.closest('textarea[data-id]');
+  if (!t) return;
+  clearTimeout(timers[t.dataset.id]);
+  $('m-' + t.dataset.id).textContent = 'Typing…';
+  timers[t.dataset.id] = setTimeout(() => save(t.dataset.id, {comment: t.value}), 700);
+});
+async function start() {
+  try { data = await (await fetch('checklist.json', {cache: 'no-store'})).json(); }
+  catch { $('sub').textContent = 'checklist.json is missing.'; return; }
+  document.title = data.title || document.title;
+  $('title').textContent = data.title || 'Capture checklist';
+  $('sub').textContent = [data.ticket, data.recordedAt && 'Recorded ' + new Date(data.recordedAt).toLocaleString()].filter(Boolean).join(' · ');
+  $('run').innerHTML = data.build ? `Run this build yourself: <code>${esc(data.build)}</code>` : '';
+  $('list').innerHTML = data.items.map(card).join('');
+  data.items.forEach(i => paint(i.id)); tally();
+  db = await window.claude?.use?.('db');
+  if (!db) return;
+  db.collection('reviews').onSnapshot(snap => {
+    snap.docs.forEach(d => { reviews[d.id] = d.data(); paint(d.id); });
+    tally();
+  }, () => {});
+}
+start();
+addEventListener('claude:export', e => e.detail.setRows('#list', data.items.map(i => ({Check: i.title, Expect: i.expect, Review: reviews[i.id]?.verdict || 'not reviewed', Comment: reviews[i.id]?.comment || ''}))));
+}
+</script>
+</body>
+</html>
