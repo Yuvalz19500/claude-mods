@@ -49,6 +49,13 @@ function toMp4(src, dest) {
   if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.stderr || r.error}`);
 }
 
+// The clip's last frame as a JPEG, the video's poster on the page until it plays.
+function poster(mp4, dest) {
+  const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.5', '-i', mp4,
+    '-frames:v', '1', '-q:v', '4', dest], { encoding: 'utf8' });
+  return r.status === 0 && fs.existsSync(dest);
+}
+
 async function runStep(page, step, base) {
   const [verb] = Object.keys(step).filter(k => k !== 'label');
   const arg = step[verb];
@@ -145,6 +152,7 @@ async function recordShot(pw, cfg, shot) {
     const mp4 = `${shot.id}.mp4`;
     toMp4(webm, path.join(out, mp4));
     result.video = mp4;
+    if (poster(path.join(out, mp4), path.join(out, `${shot.id}-poster.jpg`))) result.poster = `${shot.id}-poster.jpg`;
     const bytes = fs.statSync(path.join(out, mp4)).size;
     result.videoBytes = bytes;
     if (bytes > MAX_BYTES) result.warnings.push(`video is ${(bytes / 1048576).toFixed(1)} MiB, over the 30 MiB budget: split the shot`);

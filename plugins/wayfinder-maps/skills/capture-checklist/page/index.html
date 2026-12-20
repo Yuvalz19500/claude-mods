@@ -28,6 +28,8 @@ main{padding:16px}
 @media(max-width:820px){.body{grid-template-columns:minmax(0,1fr)}}
 video,img{width:100%;border-radius:6px;border:1px solid var(--line);background:#000;display:block}
 img{background:var(--soft);max-height:70vh;object-fit:contain}
+video{aspect-ratio:16/9;object-fit:contain}
+.vstate{font-size:13px;color:var(--mute);min-height:1.4em;margin-top:4px}
 .shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
 .shots a{display:block}
 ol{margin:0 0 12px;padding-inline-start:20px}
@@ -59,9 +61,13 @@ const $ = id => document.getElementById(id);
 const media = f => 'media/' + encodeURIComponent(f);
 let data = {items: []}, reviews = {}, db = null;
 
+// Videos play from blob: URLs the page fetches, in checklist order, two at a time, as soon as the
+// page loads (an iPhone in the Claude app played these; the page's policy lists blob: for media).
+// A video whose blob won't play falls back to the file itself.
 function mediaHtml(v) {
   let h = '';
-  if (v.video) h += `<video controls playsinline preload="metadata" src="${media(v.video)}">${v.captions ? `<track kind="captions" default srclang="en" label="Steps" src="${media(v.captions)}">` : ''}</video>`;
+  const poster = v.poster || v.screenshots?.[v.screenshots.length - 1];
+  if (v.video) h += `<video controls playsinline muted preload="metadata" data-src="${media(v.video)}"${v.captions ? ` data-vtt="${media(v.captions)}"` : ''}${poster ? ` poster="${media(poster)}"` : ''}></video><div class="vstate"></div>`;
   if (v.screenshots?.length) h += `<div class="shots">${v.screenshots.map(s => `<a href="${media(s)}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(s)}" src="${media(s)}"></a>`).join('')}</div>`;
   return h;
 }
@@ -114,6 +120,37 @@ async function save(id, patch) {
   try { await db.doc('reviews/' + id).set(reviews[id]); m.textContent = 'Saved'; }
   catch (e) { m.textContent = 'Not saved: ' + (e.message || e); }
 }
+async function blobUrl(url, type, onBytes) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.body || !onBytes) return URL.createObjectURL(new Blob([await r.arrayBuffer()], {type}));
+  const reader = r.body.getReader(), parts = [];
+  let n = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); n += value.length; onBytes(n); }
+  return URL.createObjectURL(new Blob(parts, {type}));
+}
+const queue = [];
+let busy = 0;
+function pump() {
+  while (busy < 2 && queue.length) {
+    const el = queue.shift(), st = el.nextElementSibling;
+    busy++;
+    st.textContent = 'Loading video…';
+    blobUrl(el.dataset.src, 'video/mp4', n => { st.textContent = `Loading video… ${(n / 1048576).toFixed(1)} MB`; })
+      .then(async u => {
+        if (el.dataset.vtt) {
+          try { el.insertAdjacentHTML('beforeend', `<track kind="captions" default srclang="en" label="Steps" src="${await blobUrl(el.dataset.vtt, 'text/vtt')}">`); } catch {}
+        }
+        // If the blob won't play, fall back to the file itself: on a phone test both played.
+        el.addEventListener('error', () => { if (el.src.startsWith('blob:')) el.src = el.dataset.src; }, {once: true});
+        el.src = u;
+        st.textContent = '';
+      })
+      .catch(e => { el.src = el.dataset.src; st.textContent = `The video didn't load (${e.message || e}). Pull down to reload the page.`; })
+      .finally(() => { busy--; pump(); });
+  }
+}
+function watchVideos() { queue.push(...document.querySelectorAll('video[data-src]:not([src])')); pump(); }
 const timers = {};
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-v]');
@@ -137,6 +174,7 @@ async function start() {
   $('run').innerHTML = data.build ? `Run this build yourself: <code>${esc(data.build)}</code>` : '';
   $('list').innerHTML = data.items.map(card).join('');
   data.items.forEach(i => paint(i.id)); tally();
+  watchVideos();
   db = await window.claude?.use?.('db');
   if (!db) return;
   db.collection('reviews').onSnapshot(snap => {
