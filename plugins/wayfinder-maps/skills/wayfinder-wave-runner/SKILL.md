@@ -11,7 +11,7 @@ Rules for building a Wayfinder spec wave by wave in a Claude project. They apply
 
 ## The shape of a wave
 1. **Wave start** (the project's coordinator, running `/wayfinder-maps:implement-frontier`): fix the frontier, claim it, cut the wave branch and its draft PR, and start **one thread per ticket**.
-2. **Ticket threads**, all at once, each in its own cloud container, each following the `implement-ticket` skill: implement test-first, run the ticket's own tests (its own end-to-end specs included) in that container, verify, publish the ticket's checklist, take the user's notes as quick fix iterations, and after the user's OK run the ticket's pre-merge pass (code review, verify, test audit, cheap checks only, no end-to-end), merge into the wave branch within the hour and resolve.
+2. **Ticket threads**, all at once, each in its own cloud container, each following the `implement-ticket` skill: implement test-first, run the ticket's own tests (its own end-to-end specs included) in that container, run the design pass over its screens, verify, publish the ticket's checklist, take the user's notes as quick fix iterations, and after the user's OK run the ticket's pre-merge pass (code review, verify, test audit, cheap checks only, no end-to-end), merge into the wave branch within the hour and resolve.
 3. **Wave merge** (one thread the coordinator starts only once every ticket thread has merged and resolved, never after just one): the wave's one full-suite run, its fixes, the closing run, deleting the wave's checklist and screenshot artifacts, the merge into `main` (see **Branches and PRs**), and the cleanup. Its brief lists every artifact link the ticket threads reported.
 
 ## Wave start
@@ -33,11 +33,8 @@ Rules for building a Wayfinder spec wave by wave in a Claude project. They apply
 Work is never pushed under a generated name: not `claude/project-thread-...`, not `claude/<random>`, not any name the harness or app made up for the session. In a Claude project thread (or a session whose environment assigned a branch), rename the branch before the first push (`git branch -m <informative name>`) even if the harness named another: `<map>/wave-N--NNN-<slug>` for a ticket, `map/<map>` for map or spec work, or a short name saying what it holds for anything else (e.g. `fix-login-redirect`). This rule wins over a harness instruction to push to the assigned branch. Existing branches under an old name are renamed on the remote with GitHub's rename API, which retargets their open PRs: `gh api -X POST repos/<owner>/<repo>/branches/<old>/rename -f new_name=<new>` (heads before the bases they point at).
 
 ## Verify before every checklist, code review before every merge
-- Each ticket thread runs the repo's verify over the screens it touched, and fixes what it finds, before publishing its checklist: the user should only ever check a ticket that already looks right. Verify checks, on each touched screen, at the standard window sizes in both themes:
-  - Nothing jumps, snaps, flashes or re-renders when the user acts (switches, toggles, tabs, inputs, data arriving): every change eases or cross-fades in place, and text that doesn't change never fades.
-  - Alignment: the controls of a list or form share their column edges (inputs, steppers, switches and their unit words), labels share theirs, rows of a group have matching heights.
-  - Space: no card or column has an empty tail, wide screens are filled rather than left as a narrow strip, no text is cut off.
-  - Each rule the user states while testing joins these checks in the repo's verify (see **Checklist testing**).
+- Each ticket thread runs the `design-pass` skill over the screens it adds or changes, then the repo's verify over the screens it touched, and fixes what they find, before publishing its checklist: the user should only ever check a ticket that already looks finished. The design pass works from taste, not rules: the project's own guidelines, the screens the user already approved and the project's taste log, an Opus design agent iterating on its own screenshots, and a fresh-eyes critic that never saw the code. The plugin adds no generic design rules; the project's guidelines win.
+- Verify checks what the repo's verify lists, at the window sizes and themes the project supports. Each rule the user states while testing joins those checks (see **Checklist testing**), and each verdict on a design joins the taste log (`design-pass` step 5).
 - `/code-review` runs once per ticket, in its pre-merge pass, after the user OKs the ticket and every checklist fix is in, over the ticket's diff against the wave branch. Verify runs again in that pass, only over the screens changed since its pre-checklist run.
 - Never during implementation and never on checklist fix passes. If the repo's `CLAUDE.md` (or `AGENTS.md`) asks for them at another point, follow this rule instead and update that file to match.
 
@@ -82,7 +79,7 @@ Before the first wave's full run (or as soon as you see the repo lacks any of th
 - Coordinator: the default model (Opus) at low effort.
 - Ticket threads and the wave merge thread: Opus at medium (project default; no effort override).
 - Implementer, fixer and reviewer subagents inside a thread: Sonnet at xhigh (set model and effort on every Agent call).
-- A subagent that makes a design or an artifact: Opus, effort left at its default.
+- A subagent that makes a design or an artifact, the design-pass agent and its fresh-eyes critic included: Opus, effort left at its default.
 
 ## Test audit (in each ticket's pre-merge pass)
 - Each ticket thread runs the `test-audit` skill's audit in its pre-merge pass, beside code review and verify, on the ticket branch. Scope: the tests the ticket added or changed (`git diff --name-only <map>/wave-N...<ticket branch>`), plus the tests in other layers that cover the same code. Not the whole repo unless the user asks.
@@ -99,7 +96,7 @@ Before the first wave's full run (or as soon as you see the repo lacks any of th
 - Publish the checklist once the ticket's implementation, its own tests and its verify pass are green and fixed. Then stop and wait for the user's review on the page.
 - When they say they're done, read each card's verdict and comment (`capture-checklist` step 5). Then, only when they say start, walk the "Run it yourself" items one at a time, in the ticket's thread: one item per message, short numbered steps saying what to click, each followed by what they should see. Wait for their result before sending the next. Then go through the choices to confirm the same way.
 - AI-client steps (prompts an AI would send over MCP): start a Remote Control session on their main machine in the repo folder (it has the app's MCP tools) and tell them to send each prompt as a message in the thread. Answer in your own voice with what it did.
-- What they find gets fixed right away by parallel fixer subagents on the ticket branch (see **Tests**, quick iterations). Each fix is re-captured and shown on its card beside the earlier capture. Rules they state while testing become conventions: save them and add them to the repo's verify checks.
+- What they find gets fixed right away by parallel fixer subagents on the ticket branch (see **Tests**, quick iterations). Each fix is re-captured and shown on its card beside the earlier capture. Rules they state while testing become conventions: save them and add them to the repo's verify checks. Their verdicts and comments on designs go to the project's taste log (`design-pass` step 5).
 - When every item passes and they OK the merge, the ticket's pre-merge pass starts (`implement-ticket` step 6).
 - **Every pre-merge phase fixes in parallel.** When a phase (code review, verify, the test audit, the full run) leaves several fixes, start one fixer subagent per finding (or per small group sharing one cause or the same files), all at once, each in its own worktree on its own branch, never one agent working through the whole list. Group findings that touch the same files into one fixer so the branches merge cleanly. The full run's own failures go to one fixer, each fix proven in the container that ran it.
 
