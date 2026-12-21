@@ -55,7 +55,7 @@ details{padding:0 16px 14px}summary{cursor:pointer;color:var(--mute);min-height:
 <script>
 {
 // checklist.json, written by the capture-checklist skill:
-// {title, ticket, build, recordedAt, items:[{id, title, steps:[], expect, manual?, versions:[{label, video?, captions?, screenshots:[], errors:[], warnings:[], failedRequests:[], fixed?}]}]}
+// {title, ticket, build, recordedAt, items:[{id, title, steps:[], expect, manual?, versions:[{label, capturedOn?, video?, captions?, screenshots:[], errors:[], warnings:[], failedRequests:[], fixed?}]}]}
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const media = f => 'media/' + encodeURIComponent(f);
@@ -85,6 +85,7 @@ function card(it) {
       <div>${it.manual ? '' : mediaHtml(cur)}</div>
       <div>
         ${it.manual ? `<p class="manual"><strong>Run it yourself.</strong> ${esc(it.manual)}</p>` : ''}
+        ${cur.capturedOn ? `<p class="expect"><strong>Recorded on:</strong> ${esc(cur.capturedOn)}</p>` : ''}
         ${cur.fixed ? `<p class="expect"><strong>Fixed:</strong> ${esc(cur.fixed)}</p>` : ''}
         <ol>${(it.steps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
         <p class="expect"><strong>Expect:</strong> ${esc(it.expect)}</p>

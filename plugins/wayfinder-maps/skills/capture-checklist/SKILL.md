@@ -7,7 +7,7 @@ description: "Use when a ticket's checklist is due (implement-ticket step 5) or 
 
 A checklist the user reviews by watching, not by running the app. For each item Claude drives the app, records it, collects every error seen while it ran, and puts the clip or screenshots on the item's card. The user approves or writes what to change, from a phone or a computer. Each change is fixed and re-recorded, and the card shows the new capture beside the old one.
 
-Beside this file: `record.mjs` (the Playwright recorder), `page/index.html` (the checklist page).
+Beside this file: `record.mjs` (the Playwright recorder for web and Electron apps), `mobile-doctor.mjs` (whether a repo is a native mobile app and what this machine can run it on), `page/index.html` (the checklist page).
 
 ## 1. Sort the items
 
@@ -15,6 +15,7 @@ Start from the ticket's checks: what the user must see working and looking right
 
 - **Video** for anything that moves or responds: a flow, an animation, a transition, input, data arriving. One item, one clip, 5 to 40 seconds.
 - **Screenshots** for how a static screen looks: layout, both themes, window or phone sizes, empty and error states. A set of PNGs per item.
+- **Native mobile app?** Then every item is captured on an emulator or simulator from the real build (**Native mobile apps** below), whatever its kind.
 - **Run it yourself** only where no capture can show it: the feel or speed on the user's own hardware, sound, a real device, an OS or check on a machine the cloud lacks (Windows- or macOS-only behaviour, the system tray, installers, signing). These keep the old short numbered steps on their card. The user has said such items can stay manual.
 
 ## 2. Record, by kind of app
@@ -22,10 +23,8 @@ Start from the ticket's checks: what the user must see working and looking right
 | App | How it is driven and recorded | Where |
 | --- | --- | --- |
 | Web app | `record.mjs`, `app.kind: "web"`: Playwright video, any viewport, `colorScheme` light or dark | Cloud container |
-| Mobile web, responsive screens | `record.mjs` with `device` (a Playwright device name such as `"iPhone 15"`, `"Pixel 7"`) on the app or one shot | Cloud container |
-| React Native / Expo / Flutter with a web target | `record.mjs` against the web build for flows and logic; mark native-only looks as manual or record them as below | Cloud container |
-| Native Android | Remote Control on the user's PC with an emulator running: `adb shell screenrecord --time-limit 60 /sdcard/<id>.mp4`, `adb exec-out screencap -p > <id>.png`, errors from `adb logcat -d *:E`; drive with `adb shell input tap/text/keyevent` or the project's Detox/Maestro flows | User's PC (the cloud has no KVM, so no emulator) |
-| Native iOS | Only on a Mac: `xcrun simctl io booted recordVideo <id>.mp4`, `xcrun simctl io booted screenshot <id>.png`. Without a Mac, manual | User's Mac |
+| Mobile web (a site or web app people open in a phone browser) | `record.mjs` with `device` (a Playwright device name such as `"iPhone 15"`, `"Pixel 7"`) on the app or one shot | Cloud container |
+| Native mobile app: React Native, Expo, Flutter, Capacitor, NativeScript, Swift or Kotlin | The real app build on an Android emulator or iOS simulator, driven and recorded by Maestro: **Native mobile apps** below. Never its web build, never `record.mjs` | User's PC or Mac, then a cloud device, then the user's phone |
 | Electron desktop | `record.mjs`, `app.kind: "electron"` (`args`, `cwd`, optional `executablePath`): Playwright records the app's first window | Cloud container |
 | Other desktop apps that build on Linux (Tauri, Qt, Flutter desktop, a Linux game build) | `Xvfb :99 -screen 0 1280x720x24 &`, start the app with `DISPLAY=:99`, record with `ffmpeg -f x11grab -video_size 1280x720 -framerate 30 -i :99 -t 30 <id>.mp4`, drive with the app's own test hooks or `xdotool` (install it if missing), screenshots with `ffmpeg -f x11grab -i :99 -frames:v 1 <id>.png`; collect the app's stdout/stderr and log file | Cloud container |
 | Windows-only desktop | Manual by default. When the user asks, Remote Control on their PC: `ffmpeg -f gdigrab -framerate 30 -i title="<window title>" -t 30 <id>.mp4` | User's PC |
@@ -65,10 +64,65 @@ Write one `capture/shots.json` per ticket in the scratch folder (never committed
 
 `record.mjs` writes `<id>.mp4`, `<id>-poster.jpg`, `<id>-<name>.png`, `<id>.vtt` and `manifest.json` (per shot: errors, warnings, failed requests, step timings, duration, `ok`). It exits non-zero when a shot had a failed step or an error.
 
+## Native mobile apps
+
+A native app is recorded only from its real build, on an Android emulator or iOS simulator. Its web build (Expo web, react-native-web, Flutter web) and a browser's phone emulation lay out text, fonts, safe areas and right-to-left languages differently from the app: a checklist recorded from them once passed every item while the TestFlight build had every screen out of place and Hebrew running left to right. So `record.mjs` never records a native app, not even "for the flows", and no card of a native app shows a browser capture.
+
+### 1. Find out what the machine can run
+
+Run `node <this folder>/mobile-doctor.mjs <repo>` first. It says whether the repo is a native app (`app.native`, its framework, platforms and app ids) and, per platform, what this machine has: Android SDK, emulator acceleration, AVDs, running devices, Xcode simulators, Java, Maestro. The cloud container has no `/dev/kvm`, so it never runs an emulator: start a Remote Control session on the user's machine in the repo folder (`wayfinder-wave-runner` **Builds for an OS only one of the user's machines has**) and do everything below there. Android runs on Windows, macOS and Linux; the iOS simulator only on a Mac. When the user has a Mac and a PC, record iOS on the Mac and Android on either.
+
+### 2. Install what is missing
+
+The user asked for the tools to be installed where they can be, so install them yourself; say in one line what you installed. Stop and ask only for a step that needs them (an admin prompt, a reboot, a sign-in).
+- **Java 17+** (Maestro and the Android tools need it): Windows `winget install --id Microsoft.OpenJDK.17 -e`, macOS `brew install openjdk@17`, Linux the distro's `openjdk-17-jdk`.
+- **Maestro**: macOS and Linux `curl -fsSL "https://get.maestro.mobile.dev" | bash`; Windows: download `https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip`, extract it to `%LOCALAPPDATA%\maestro` and add its `bin` to the user's PATH. Check with `maestro --version`.
+- **Android SDK** (when `mobile-doctor` finds no `sdkmanager`): download the current "command line tools only" zip for the OS from developer.android.com/studio, extract it so `cmdline-tools/latest/bin` sits under the SDK folder `mobile-doctor` printed (`%LOCALAPPDATA%\Android\Sdk` on Windows, `~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux), and set `ANDROID_HOME` to it. Then `sdkmanager --licenses` (tell the user in one line that this accepts the Android SDK licence) and `sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;<abi>"`, `<abi>` = `x86_64`, or `arm64-v8a` on Apple Silicon and ARM Windows. Use a `google_apis` image, not `google_apis_playstore`: only it allows `adb root`, which setting the language needs.
+- **Acceleration**: when `mobile-doctor` reports `acceleration: missing`, the emulator would crawl. On Windows it needs the "Windows Hypervisor Platform" feature, which takes an admin prompt and a reboot: ask the user once. Until then, use the next route.
+- **An AVD**: `avdmanager create avd -n capture-pixel -k "system-images;android-35;google_apis;<abi>" -d pixel_8`.
+- **iOS** (Mac only): Xcode from the App Store and a simulator runtime (Xcode > Settings > Components) need the user; ask once. With Xcode in place, `xcrun simctl list devices available` names the simulators.
+
+### 3. Build the app the way it ships, in its language
+
+- Build a **release** build, the closest to what TestFlight and the Play Store get: Expo `npx expo run:android --variant release` / `npx expo run:ios --configuration Release`; React Native `cd android && ./gradlew assembleRelease` / `npx react-native run-ios --mode Release`; Flutter `flutter build apk --release` / `flutter build ios --simulator` (Flutter builds only debug for the simulator). Where a release build for the simulator fails, `--profile` or a debug build with the JS bundled (no Metro, no dev menu) is next best; say on the card which it was.
+- **Language and direction.** Record in the language the user's own users see. Find the app's default and supported languages (its i18n setup, `supportsRTL`/`forceRTL`, `I18nManager`, `CFBundleLocalizations`, `<locale-config>`). A right-to-left app (Hebrew, Arabic) is recorded with the device in that language, and an app with both directions gets each screen-looks item once per direction.
+  - Android: boot, then `adb root`, `adb shell "setprop persist.sys.locale he-IL; stop; start"`, wait for `adb shell getprop sys.boot_completed` to read `1` again, and check `adb shell getprop persist.sys.locale`. On Android 13+, `adb shell cmd locale set-app-locales <app id> --locales he-IL` sets only the app.
+  - iOS: `maestro start-device --platform ios --device-locale he_IL` creates and boots a simulator in that language, or on an existing one `xcrun simctl spawn booted defaults write -g AppleLanguages -array he` and `... AppleLocale -string he_IL`, then shut it down and boot it again.
+- Boot Android with `emulator -avd capture-pixel -no-snapshot-save -no-boot-anim` in the background (a detached process the session watches), `adb wait-for-device`, then wait for `sys.boot_completed`. Install with `adb install -r <apk>` or `xcrun simctl install booted <App.app>`.
+
+### 4. Drive and record with Maestro
+
+One flow per item in `capture/flows/<id>.yaml`, the steps from the card, each step's words in its `label`:
+```yaml
+appId: com.example.app
+---
+- launchApp: { clearState: true }
+- startRecording: <id>
+- tapOn: { text: "פרויקט חדש", label: "Press New project" }
+- inputText: "Garden plan"
+- assertVisible: "Garden plan"
+- takeScreenshot: <id>-end
+- stopRecording
+```
+Run `maestro test --test-output-dir capture/maestro capture/flows/<id>.yaml` (add `--device <serial or udid>` when several are running). Take the MP4 and PNGs from the output folder, re-encode each MP4 with the flags under step 2, write its poster, and build the `.vtt` from the labels' times in its `commands.json`. Maestro selects by visible text and accessibility ids, which work on every framework. Where a flow can't be made to work, `adb shell screenrecord --time-limit 60 /sdcard/<id>.mp4` with `adb shell input tap/text/keyevent`, or `xcrun simctl io booted recordVideo <id>.mp4`, record the same thing.
+
+Collect the app's errors for each item like `manifest.json` does for the web: `adb logcat -c` before, then `adb logcat -d --pid=$(adb shell pidof -s <app id>) *:E` and the `ReactNativeJS` tag after; on iOS `xcrun simctl spawn booted log show --last 3m --style compact --predicate 'process == "<App>"' --level error`. A crash or red-box is a failing item.
+
+### 5. When the machine can't run it
+
+Go down this list, and tell the user in one line which route each platform took and why:
+1. **The user's machine** (the steps above). Default for Android everywhere and for iOS on a Mac.
+2. **A cloud device**, when their machine can't (no acceleration and no OK yet to turn it on, or iOS with no Mac), only after the user says yes once and gives the account: they own its cost and data. Maestro Cloud runs the same flows on Android emulators and iOS simulators (`maestro cloud --api-key <key> --project-id <id> --app-file <apk or simulator .app> --device-locale he_IL capture/flows`) and keeps a video of each flow; an iOS simulator `.app` without a Mac comes from EAS Build for Expo apps (`"ios": { "simulator": true }` in a build profile). Firebase Test Lab (`gcloud firebase test android run`, video per run, a small free daily quota) runs Android only and shuts down on 30 Sep 2027. Never a paid CI runner (`wayfinder-wave-runner` rule). Keys stay out of the repo and the page.
+3. **The user's phone.** The items become "Run it yourself" on a real phone: the card names the build to install (the TestFlight or internal-testing build, or the APK attached), the language to set, and the steps. In the chat walk the user can reply with a screen recording, which goes on the card as that item's capture, or just OK.
+
+### 6. Say where it ran
+
+Every capture of a native app sets `capturedOn` on its version in `checklist.json`, e.g. `"Android emulator · Pixel 8 · Android 15 · he-IL · release build"` or `"iPhone 16 simulator · iOS 18.2 · he · Release"`, and the card shows it above the clip. A "Run it yourself" item says which device to use. Before publishing, check that no native item's capture came from a browser.
+
 ## 3. Watch the logs, check the clips
 
 - Every console error, uncaught exception, failed request (and 4xx/5xx response) during a shot is in `manifest.json`. Treat each like a failing test: fix it at its cause, then re-record the shot. Don't send the user a capture whose log shows an error the ticket caused; one that comes from outside the ticket gets one line on the card saying so.
-- For other recorders, collect the same thing: `adb logcat -d *:E`, the desktop app's stderr and log file.
+- For other recorders, collect the same thing: the app's `adb logcat` or simulator log (**Native mobile apps**, step 4), the desktop app's stderr and log file.
 - Note timings that bear on performance on the card: page load, the slowest step, frame drops the app's own tools report. The cloud has no GPU, so say so where smoothness matters, and keep a "Run it yourself" item for real performance on the user's machine.
 - Look at every capture before it goes out: view the PNGs, and pull frames from each video (`ffmpeg -i <id>.mp4 -vf fps=1 frames/<id>-%02d.png`) and view them. Check the end state is the one the card's Expect line names, nothing is cut off, no secret or personal data shows. Re-shoot a capture that shows the wrong thing; never send it with a note.
 
@@ -82,7 +136,7 @@ Write one `capture/shots.json` per ticket in the scratch folder (never committed
        "screenshots": ["01-create-project-end.png"], "errors": [], "warnings": [], "failedRequests": [] } ] },
        { "id": "05-tray-menu", "title": "Tray menu on Windows", "manual": "Needs Windows: the cloud can't show the system tray.", "steps": ["…"], "expect": "…", "versions": [] } ] }
    ```
-   `errors`, `warnings` and `failedRequests` come from `manifest.json` (shorten URLs to their path). The title follows `wayfinder-wave-runner` **Manual-test checklist**.
+   A native app's versions also carry `capturedOn` (**Native mobile apps**, step 6). `errors`, `warnings` and `failedRequests` come from `manifest.json` (shorten URLs to their path). The title follows `wayfinder-wave-runner` **Manual-test checklist**.
 2. Create the page with the Artifact server's publish-from-files tool (every file, `index.html` first), then declare the `db` capability on it (`{ "db": {} }`). The page saves each card's verdict and comment to the `reviews` collection, one document per item id. Always start from this skill's current `page/index.html`, never a copy from an earlier ticket: it plays each video from a `blob:` URL it fetches (falling back to the file itself), the way that played on an iPhone in the Claude app; pages from 0.20 and earlier showed a crossed-out play button there.
 3. Open the page once on a phone viewport (the browser pane's mobile preset, or Playwright with `devices['iPhone 15']`): every video's `src` is a `blob:` URL, its `readyState` reaches 4, and nothing is wider than the screen. Then post the link and start the walk (step 5) in the same turn.
 
@@ -93,6 +147,7 @@ The user reviews in the thread, from their phone, without opening anything: Clau
 - **One message per item**, with the item's files attached (`post_message` `attached_outputs`, kind `file`: the MP4 for a video item, every PNG for a screenshot item; place each file in the project's shared folder first, `/mnt/project-files/...` in a cloud thread, `SendUserFile` on a device). The message is:
   ```
   **3 of 14: Snapping on and off**
+  Recorded on: <its capturedOn, for a native app>.
   In the clip: <what the capture shows, from the item's steps, in one or two sentences>.
   **Check:** <the item's Expect line: exactly what they should see>.
   ```
