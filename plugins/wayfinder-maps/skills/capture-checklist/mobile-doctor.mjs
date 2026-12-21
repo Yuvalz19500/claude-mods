@@ -95,14 +95,14 @@ export function plan(app, host) {
     if (p === 'android') {
       const a = host.android;
       if (a.devices.length) out.push({ platform: p, route: 'emulator', ready: true, note: `Device ${a.devices[0]} is running.` });
-      else if (a.acceleration === 'missing') out.push({ platform: p, route: 'cloud-or-phone', ready: false, note: 'No hardware acceleration for the emulator: turn on virtualization (Windows: Windows Hypervisor Platform), or use a cloud device or the phone.' });
+      else if (a.acceleration === 'missing') out.push({ platform: p, route: 'phone', ready: false, note: 'No hardware acceleration for the emulator: turn on virtualization (Windows: Windows Hypervisor Platform), or check on the phone.' });
       else if (a.emulator && a.avds.length) out.push({ platform: p, route: 'emulator', ready: true, note: `Boot AVD ${a.avds[0]}.` });
       else out.push({ platform: p, route: 'emulator', ready: false, note: a.sdkmanager ? 'Install a system image and create an AVD (SKILL.md, Android setup).' : 'Install the Android command-line tools first (SKILL.md, Android setup).' });
     }
     if (p === 'ios') {
       const i = host.ios;
       out.push(i.available ? { platform: p, route: 'simulator', ready: true, note: i.booted[0] ? `Simulator ${i.booted[0]} is booted.` : 'Boot a simulator.' }
-        : { platform: p, route: 'cloud-or-phone', ready: false, note: i.why });
+        : { platform: p, route: 'phone', ready: false, note: i.why });
     }
   }
   return { route: 'native', platforms: out };

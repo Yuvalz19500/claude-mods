@@ -24,7 +24,7 @@ Start from the ticket's checks: what the user must see working and looking right
 | --- | --- | --- |
 | Web app | `record.mjs`, `app.kind: "web"`: Playwright video, any viewport, `colorScheme` light or dark | Cloud container |
 | Mobile web (a site or web app people open in a phone browser) | `record.mjs` with `device` (a Playwright device name such as `"iPhone 15"`, `"Pixel 7"`) on the app or one shot | Cloud container |
-| Native mobile app: React Native, Expo, Flutter, Capacitor, NativeScript, Swift or Kotlin | The real app build on an Android emulator or iOS simulator, driven and recorded by Maestro: **Native mobile apps** below. Never its web build, never `record.mjs` | User's PC or Mac, then a cloud device, then the user's phone |
+| Native mobile app: React Native, Expo, Flutter, Capacitor, NativeScript, Swift or Kotlin | The real app build on an Android emulator or iOS simulator, driven and recorded by Maestro: **Native mobile apps** below. Never its web build, never `record.mjs` | User's PC or Mac, otherwise the user's phone |
 | Electron desktop | `record.mjs`, `app.kind: "electron"` (`args`, `cwd`, optional `executablePath`): Playwright records the app's first window | Cloud container |
 | Other desktop apps that build on Linux (Tauri, Qt, Flutter desktop, a Linux game build) | `Xvfb :99 -screen 0 1280x720x24 &`, start the app with `DISPLAY=:99`, record with `ffmpeg -f x11grab -video_size 1280x720 -framerate 30 -i :99 -t 30 <id>.mp4`, drive with the app's own test hooks or `xdotool` (install it if missing), screenshots with `ffmpeg -f x11grab -i :99 -frames:v 1 <id>.png`; collect the app's stdout/stderr and log file | Cloud container |
 | Windows-only desktop | Manual by default. When the user asks, Remote Control on their PC: `ffmpeg -f gdigrab -framerate 30 -i title="<window title>" -t 30 <id>.mp4` | User's PC |
@@ -78,7 +78,7 @@ The user asked for the tools to be installed where they can be, so install them 
 - **Java 17+** (Maestro and the Android tools need it): Windows `winget install --id Microsoft.OpenJDK.17 -e`, macOS `brew install openjdk@17`, Linux the distro's `openjdk-17-jdk`.
 - **Maestro**: macOS and Linux `curl -fsSL "https://get.maestro.mobile.dev" | bash`; Windows: download `https://github.com/mobile-dev-inc/maestro/releases/latest/download/maestro.zip`, extract it to `%LOCALAPPDATA%\maestro` and add its `bin` to the user's PATH. Check with `maestro --version`.
 - **Android SDK** (when `mobile-doctor` finds no `sdkmanager`): download the current "command line tools only" zip for the OS from developer.android.com/studio, extract it so `cmdline-tools/latest/bin` sits under the SDK folder `mobile-doctor` printed (`%LOCALAPPDATA%\Android\Sdk` on Windows, `~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux), and set `ANDROID_HOME` to it. Then `sdkmanager --licenses` (tell the user in one line that this accepts the Android SDK licence) and `sdkmanager "platform-tools" "emulator" "system-images;android-35;google_apis;<abi>"`, `<abi>` = `x86_64`, or `arm64-v8a` on Apple Silicon and ARM Windows. Use a `google_apis` image, not `google_apis_playstore`: only it allows `adb root`, which setting the language needs.
-- **Acceleration**: when `mobile-doctor` reports `acceleration: missing`, the emulator would crawl. On Windows it needs the "Windows Hypervisor Platform" feature, which takes an admin prompt and a reboot: ask the user once. Until then, use the next route.
+- **Acceleration**: when `mobile-doctor` reports `acceleration: missing`, the emulator would crawl. On Windows it needs the "Windows Hypervisor Platform" feature, which takes an admin prompt and a reboot: ask the user once. Until then, the items go to the user's phone (step 5).
 - **An AVD**: `avdmanager create avd -n capture-pixel -k "system-images;android-35;google_apis;<abi>" -d pixel_8`.
 - **iOS** (Mac only): Xcode from the App Store and a simulator runtime (Xcode > Settings > Components) need the user; ask once. With Xcode in place, `xcrun simctl list devices available` names the simulators.
 
@@ -110,10 +110,11 @@ Collect the app's errors for each item like `manifest.json` does for the web: `a
 
 ### 5. When the machine can't run it
 
-Go down this list, and tell the user in one line which route each platform took and why:
+Tell the user in one line which route each platform took and why:
 1. **The user's machine** (the steps above). Default for Android everywhere and for iOS on a Mac.
-2. **A cloud device**, when their machine can't (no acceleration and no OK yet to turn it on, or iOS with no Mac), only after the user says yes once and gives the account: they own its cost and data. Maestro Cloud runs the same flows on Android emulators and iOS simulators (`maestro cloud --api-key <key> --project-id <id> --app-file <apk or simulator .app> --device-locale he_IL capture/flows`) and keeps a video of each flow; an iOS simulator `.app` without a Mac comes from EAS Build for Expo apps (`"ios": { "simulator": true }` in a build profile). Firebase Test Lab (`gcloud firebase test android run`, video per run, a small free daily quota) runs Android only and shuts down on 30 Sep 2027. Never a paid CI runner (`wayfinder-wave-runner` rule). Keys stay out of the repo and the page.
-3. **The user's phone.** The items become "Run it yourself" on a real phone: the card names the build to install (the TestFlight or internal-testing build, or the APK attached), the language to set, and the steps. In the chat walk the user can reply with a screen recording, which goes on the card as that item's capture, or just OK.
+2. **The user's phone**, when their machine can't run it (no acceleration and no OK yet to turn it on, or iOS with no Mac). The items become "Run it yourself" on a real phone: the card names the build to install (the TestFlight or internal-testing build, or the APK attached), the language to set, and the steps. In the chat walk the user can reply with a screen recording, which goes on the card as that item's capture, or just OK.
+
+Cloud device services (Maestro Cloud, Firebase Test Lab and the like) are not used, and neither are paid CI runners.
 
 ### 6. Say where it ran
 
