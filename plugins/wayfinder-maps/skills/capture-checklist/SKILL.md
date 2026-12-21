@@ -66,7 +66,7 @@ Write one `capture/shots.json` per ticket in the scratch folder (never committed
 
 ## Native mobile apps
 
-A native app is recorded only from its real build, on an Android emulator or iOS simulator. Its web build (Expo web, react-native-web, Flutter web) and a browser's phone emulation lay out text, fonts, safe areas and right-to-left languages differently from the app: a checklist recorded from them once passed every item while the TestFlight build had every screen out of place and Hebrew running left to right. So `record.mjs` never records a native app, not even "for the flows", and no card of a native app shows a browser capture.
+A native app is recorded only from its real build, on an Android emulator or iOS simulator. Its web build (Expo web, react-native-web, Flutter web) and a browser's phone emulation lay out text, fonts, safe areas and right-to-left languages differently from the app: a checklist recorded from them once passed every item while the TestFlight build had every screen out of place and its right-to-left text running left to right. So `record.mjs` never records a native app, not even "for the flows", and no card of a native app shows a browser capture.
 
 ### 1. Find out what the machine can run
 
@@ -82,12 +82,12 @@ The user asked for the tools to be installed where they can be, so install them 
 - **An AVD**: `avdmanager create avd -n capture-pixel -k "system-images;android-35;google_apis;<abi>" -d pixel_8`.
 - **iOS** (Mac only): Xcode from the App Store and a simulator runtime (Xcode > Settings > Components) need the user; ask once. With Xcode in place, `xcrun simctl list devices available` names the simulators.
 
-### 3. Build the app the way it ships, in its language
+### 3. Build the app the way it ships
 
 - Build a **release** build, the closest to what TestFlight and the Play Store get: Expo `npx expo run:android --variant release` / `npx expo run:ios --configuration Release`; React Native `cd android && ./gradlew assembleRelease` / `npx react-native run-ios --mode Release`; Flutter `flutter build apk --release` / `flutter build ios --simulator` (Flutter builds only debug for the simulator). Where a release build for the simulator fails, `--profile` or a debug build with the JS bundled (no Metro, no dev menu) is next best; say on the card which it was.
-- **Language and direction.** Record in the language the user's own users see. Find the app's default and supported languages (its i18n setup, `supportsRTL`/`forceRTL`, `I18nManager`, `CFBundleLocalizations`, `<locale-config>`). A right-to-left app (Hebrew, Arabic) is recorded with the device in that language, and an app with both directions gets each screen-looks item once per direction.
-  - Android: boot, then `adb root`, `adb shell "setprop persist.sys.locale he-IL; stop; start"`, wait for `adb shell getprop sys.boot_completed` to read `1` again, and check `adb shell getprop persist.sys.locale`. On Android 13+, `adb shell cmd locale set-app-locales <app id> --locales he-IL` sets only the app.
-  - iOS: `maestro start-device --platform ios --device-locale he_IL` creates and boots a simulator in that language, or on an existing one `xcrun simctl spawn booted defaults write -g AppleLanguages -array he` and `... AppleLocale -string he_IL`, then shut it down and boot it again.
+- **Both directions.** When the app supports both right-to-left and left-to-right languages (its i18n setup, `supportsRTL`/`forceRTL`, `I18nManager`, `CFBundleLocalizations`, `<locale-config>`), every item that shows how a screen looks is captured twice, once in a language of each direction, and each capture says which. To switch the device's language:
+  - Android: `adb root`, `adb shell "setprop persist.sys.locale <locale>; stop; start"`, then wait for `sys.boot_completed` again. On Android 13+, `adb shell cmd locale set-app-locales <app id> --locales <locale>` switches only the app.
+  - iOS: `maestro start-device --platform ios --device-locale <lang_REGION>` boots a simulator in that language, or on a booted one `xcrun simctl spawn booted defaults write -g AppleLanguages -array <lang>` and `... AppleLocale -string <lang_REGION>`, then shut it down and boot it again.
 - Boot Android with `emulator -avd capture-pixel -no-snapshot-save -no-boot-anim` in the background (a detached process the session watches), `adb wait-for-device`, then wait for `sys.boot_completed`. Install with `adb install -r <apk>` or `xcrun simctl install booted <App.app>`.
 
 ### 4. Drive and record with Maestro
@@ -98,7 +98,7 @@ appId: com.example.app
 ---
 - launchApp: { clearState: true }
 - startRecording: <id>
-- tapOn: { text: "פרויקט חדש", label: "Press New project" }
+- tapOn: { text: "New project", label: "Press New project" }
 - inputText: "Garden plan"
 - assertVisible: "Garden plan"
 - takeScreenshot: <id>-end
@@ -118,7 +118,7 @@ Cloud device services (Maestro Cloud, Firebase Test Lab and the like) are not us
 
 ### 6. Say where it ran
 
-Every capture of a native app sets `capturedOn` on its version in `checklist.json`, e.g. `"Android emulator · Pixel 8 · Android 15 · he-IL · release build"` or `"iPhone 16 simulator · iOS 18.2 · he · Release"`, and the card shows it above the clip. A "Run it yourself" item says which device to use. Before publishing, check that no native item's capture came from a browser.
+Every capture of a native app sets `capturedOn` on its version in `checklist.json`, e.g. `"Android emulator · Pixel 8 · Android 15 · release build"` or `"iPhone 16 simulator · iOS 18.2 · Release · right-to-left"`, and the card shows it above the clip. A "Run it yourself" item says which device to use. Before publishing, check that no native item's capture came from a browser.
 
 ## 3. Watch the logs, check the clips
 
