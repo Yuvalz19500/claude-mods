@@ -25,7 +25,7 @@ The app refuses `start_session` in a turn that another session's message or an a
 ### Claim, then cut
 
 1. Claim every ticket of the wave in one commit, and push it, before any worktree is cut. The worktrees then start from a branch that already shows them claimed, and other sessions skip them.
-2. For a wave: cut `<map>/wave-N` locally, push it and open its draft PR (as `implement-frontier` step 4), all before the first start. `source_branch` takes only a local branch.
+2. For a wave: cut `<map>/wave-N` locally, push it and open its draft PR (as `implement-frontier` step 4), all before the first start. `source_branch` takes only a local branch. A wave of one ticket has no wave branch: cut its ticket branch `<map>/wave-N--NNN-<short-name>` from `main` instead, push it and open its draft PR into `main`. It takes the wave branch's place everywhere below (`source_branch`, the merge, the full run), and merges into `main`.
 
 ### Start one session per ticket
 
