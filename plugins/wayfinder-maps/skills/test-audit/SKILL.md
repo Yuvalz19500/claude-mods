@@ -1,6 +1,6 @@
 ---
 name: test-audit
-description: Use whenever tests are written, changed or reviewed in any repo, and for the audit that deletes tests that prove nothing new (the last step before a wave or batch merges, or on request). Gate every new test, prune duplicate or hollow ones.
+description: Use whenever tests are written, changed or reviewed in any repo, and for the audit that deletes tests that prove nothing new (the last step before a ticket or batch merges, or on request). Gate every new test, prune duplicate or hollow ones.
 ---
 
 # Test audit
@@ -8,7 +8,7 @@ description: Use whenever tests are written, changed or reviewed in any repo, an
 Adapted from OpenClaw's `test-audit` skill (github.com/openclaw/openclaw, `.agents/skills/test-audit`). It works in any repo, with or without Wayfinder. Two modes:
 
 - **Authoring gate**: every test you add or change, while you write it.
-- **Audit**: the last step before a batch of work merges (a Wayfinder wave, a feature PR), or when asked: find and delete the tests that add cost without proof.
+- **Audit**: the last step before a batch of work merges (a Wayfinder ticket, a feature PR), or when asked: find and delete the tests that add cost without proof.
 
 Never chase deletion counts. A test stays unless you can show what still proves its contract, or that it proves nothing.
 
@@ -68,7 +68,7 @@ Slow is not a reason to delete; move the proof to a cheaper layer instead. A tes
 
 ## Audit
 
-Cheap by design: reading, static checks and targeted runs only. **It never runs the full suite itself**. Run it on the batch's own branch just before that branch's final full run (a wave's pre-merge run, or CI), which is the backstop, so the deletions merge with the batch.
+Cheap by design: reading, static checks and targeted runs only. **It never runs the full suite itself**. Run it on the batch's own branch just before that branch's final full run (a ticket's pre-merge full run, or CI), which is the backstop, so the deletions merge with the batch.
 
 1. **Scope.** The test declarations the batch added or changed (`git diff --name-only <default branch>...HEAD`, then the changed test blocks), plus the tests in other layers that cover the same owners. Not the whole repo, unless the user asks for a whole-repo or whole-subsystem sweep; then split it into subsystems and audit them one at a time.
 2. **Static pre-scan.** `rg` for the mechanical junk patterns in scope: tests with no assertion, sleeps without a following assertion, duplicate test names, end-to-end assertions on values a unit test owns, tests that import a stub and assert its canned values. Hits are candidates, not verdicts.

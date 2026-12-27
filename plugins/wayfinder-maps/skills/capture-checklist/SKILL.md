@@ -164,7 +164,7 @@ The user reviews in the thread, from their phone, without opening anything: Clau
 - Each `change` or comment goes to a fixer as `implement-ticket` step 5 says (parallel, one per finding or per group sharing a cause). Every verdict or comment on how a screen looks is also added to the project's taste log (`design-pass` step 5), approvals included, and a design note goes to the design agent rather than a generic fixer.
 - When a fix lands, re-record only the items it touched (`record.mjs capture/shots.json <id> …`). Keep the old files: rename the earlier `media/<id>.mp4` to `<id>-v1.mp4` (and its PNGs and VTT the same way) before recording, and append a new entry to that item's `versions`, labelled `v2, after fix`, with a one-line `fixed` saying what changed. The card shows the newest capture and puts the earlier ones under "Before".
 - Republish only the changed files (publish-from-files, patch mode: `checklist.json` and the new media). Clear the fixed items' review (`db_write` the document with an empty verdict, keeping the comment) so the card reads "Re-captured" until the user looks again, and send the item again in the chat walk (step 5).
-- When every card is approved, the ticket's pre-merge pass starts (`implement-ticket` step 6). The page is a ticket artifact: it stays until the wave merge thread deletes it (`wayfinder-wave-runner` **The wave's artifacts**).
+- When every card is approved, the ticket's pre-merge pass starts (`implement-ticket` step 6). The page is a ticket artifact: it stays until its ticket thread deletes it, right before the ticket merges into `main` (`wayfinder-wave-runner` **The ticket's artifacts**).
 
 ## Outside a wave
 
