@@ -32,7 +32,7 @@ The app refuses `start_session` in a turn that another session's message or an a
 One `mcp__ccd_session__start_session` call per ticket, all in the same turn:
 
 - `initiation: "user_asked"` (the user asked for the wave by running the skill), `context: "fresh"`.
-- `use_worktree: true`, `source_branch` `main`, or for a map ticket the map's branch (`map/<map>` where it exists, otherwise `main`, or the unmerged branch the map's changes sit on).
+- `use_worktree: true`, `source_branch` `main`, or for a map ticket the map's branch `map/<map>` (cut it from `main` and push it first where it doesn't exist yet; `wayfinder-map-threads` **One branch for the whole map**).
 - `name`: short, e.g. `t-007-login-form` or `map-04-pricing`. `branch_name`: the same slug.
 - `wake_when_done: true`, so each report reaches the parent.
 - `prompt`: the brief from the skill, plus the lines under **The ticket brief** below. `background`: at least 80 characters on the wave and where this ticket fits.
@@ -48,7 +48,7 @@ Add these lines to the wave brief (`wayfinder-wave-runner` **Wave start**):
 
 > Regular-session mode: follow `implement-ticket` with the overrides in `regular-sessions.md` beside the `wayfinder-wave-runner` skill (In a ticket session). Use the tdd and code-review skills. Never commit or push; the parent commits and merges into main. Run tests locally in this worktree. When the parent says main moved, merge the local main into this worktree (stash, merge, pop, resolve) and run the cheap checks. Publish this ticket's checklist as an Artifact page and end with a report: what changed, the checks you ran and their results, the checklist link and the link of every other artifact page you published (screenshots included). Never delete them; the parent does before it merges this ticket. Ask the user in this session before any live call to an outside service.
 
-For a map ticket, the brief from `wayfinder-map-threads` stays, except that it commits nothing: it writes the answer, the status, the Decisions line and any new tickets in its worktree and reports, and the parent commits and merges them as below.
+For a map ticket, the brief from `wayfinder-map-threads` stays, except that it commits nothing: it writes the answer, the status, the Decisions line and any new tickets in its worktree and reports. The parent commits each answer after the user's OK and merges it into the local `map/<map>` (never into `main`), pushes `map/<map>`, merges it into the worktrees of the map tickets still open, then removes that ticket's worktree and its local branch. The worktree branches stay local and are never pushed: `map/<map>` is the map's only branch, and it merges into `main` once planning, `to-spec` and `to-tickets` are done. The steps below are for spec tickets.
 
 ### In a ticket session
 
